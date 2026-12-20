@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Modo Teatro
 // @namespace    modo-teatro
-// @version      0.29
+// @version      0.30
 // @description  Escurece a página em volta do vídeo que está tocando, como a extensão Turn Off the Lights, e põe o vídeo no meio da janela. ; (ponto e vírgula) apaga as luzes com o vídeo centralizado, com 90% do tamanho da tela cheia, e acende de novo (o vídeo sempre toca ao apagar, com som); ⇧; (o caractere :) alterna o fundo entre o preto e o modo ambiente, com as cores do vídeo em tempo real (com o vídeo centralizado, ⇧↓ e ⇧↑ aumentam e diminuem de 10% em 10%, de 10% a 100%, e ⇧← e ⇧→ giram o vídeo 90°); Esc também acende (com o vídeo no miniplayer, o Esc fica com o site, que fecha o miniplayer). Com o vídeo fora da tela ou no miniplayer, as luzes acendem até ele voltar. Três modos, que o ⇧; alterna (e ficam lembrados, os mesmos em todos os sites): comum (luzes apagadas com o vídeo no lugar), centralizado (vídeo no meio, fundo preto) e ambiente (no meio, com as cores do vídeo); os avisos são ícones. Quando o vídeo termina, o Modo Teatro entra em pausa: as luzes acendem e o vídeo volta ao lugar; o próximo vídeo que tocar apaga de novo. Pausar o vídeo não muda nada: as luzes continuam apagadas. Com as luzes apagadas, o cursor some depois de 0,5 s parado fora do vídeo (em cima do vídeo, quem esconde o cursor é o Controle de Vídeo), os controles do player somem junto, e o vídeo fica sem cantos arredondados. A escolha das luzes (;) fica lembrada em cada site; o fundo (preto ou ambiente) fica lembrado, o mesmo em todos os sites. Em tela cheia, ; e ⇧; não agem e mostram um aviso. Funciona também nos players embutidos de outros sites (iframes).
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        *://*/*
@@ -14,10 +14,12 @@
 // ==/UserScript==
 
 /*
- * Modo Teatro, versão 0.29 (até a 0.1 se chamava Apagar as Luzes)
+ * Modo Teatro, versão 0.30 (até a 0.1 se chamava Apagar as Luzes)
  * Inspirado na extensão Turn Off the Lights (só a parte de apagar as luzes).
  *
  * Atalho:
+ *   ;    Desde a v0.30 (opção pausarAoAcender), acender com ; também pausa o
+ *        vídeo (o Esc não pausa).
  *   ;    (ponto e vírgula) apaga as luzes e põe o vídeo no meio da janela,
  *        com 90% do tamanho que ele teria em tela cheia (desde a v0.17, o
  *        vídeo centralizado é o padrão); apertar de novo acende e devolve o
@@ -257,6 +259,7 @@
 
     /* ----- Pausa ----- */
     tirarMudoAoAbrir: true,    // com tocarAoAbrir: ao apagar, o vídeo também sai do mudo (volume zero vai a 50%). Se o navegador recusar o som sem um toque seu (apagou sozinho), o vídeo volta ao mudo e continua tocando, em vez de parar (false = o mudo fica como o site deixou)
+    pausarAoAcender: true,     // desde a v0.30: acender as luzes com ; também pausa o vídeo iluminado (também nos players embutidos); o Esc e as luzes que acendem sozinhas não pausam
     tocarAoAbrir: true,        // ao apagar as luzes (; ou sozinho), o vídeo parado recebe o play; se ele for pausado nos 2 s seguintes sem tecla nem clique seu (o site ou o navegador pausou), recebe o play mais uma vez. Também nos players embutidos. Se o navegador bloquear o play com som sem um toque seu (Safari), o vídeo continua parado (false = o Modo Teatro não mexe na reprodução, como até a v0.19)
     acenderAoPausar: false,    // true = ao pausar o vídeo iluminado, o Modo Teatro entra em pausa: as luzes acendem e o vídeo volta ao lugar; ao continuar, apagam de novo (false = continuam apagadas; ligada só na v0.24 e na v0.25, e desligada de novo na v0.26, a pedido)
     pausarEmTelaCheia: true,   // em tela cheia, as luzes apagadas ficam em pausa; ao sair, apagam de novo
@@ -278,7 +281,7 @@
     diagnostico: false         // true = mostra mensagens no console
   };
 
-  const VERSAO = '0.29';
+  const VERSAO = '0.30';
   const ESCURIDAO = 1;         // 1 = 100% de escuridão (preto total); 0,9 = 90%
   const LARGURA_MINIMA = 160;  // vídeos menores que isso (ícones, enfeites) são ignorados, em px
   const ALTURA_MINIMA = 90;
@@ -2980,6 +2983,18 @@
     darPlay(true);
   }
 
+  /* Pausa o vídeo (num player embutido, pede a pausa ao script de dentro dele) */
+  function pausarVideo (v) {
+    if (!v) return;
+    if (v.tagName === 'IFRAME') {
+      enviarAoQuadro(v, { tipo: 'pausar' });
+      return;
+    }
+    if (v instanceof HTMLMediaElement && !v.paused) {
+      try { v.pause(); } catch (err) { log('não consegui pausar', err); }
+    }
+  }
+
   function tocarAoApagar () {
     if (!OPCOES.tocarAoAbrir || EM_IFRAME || !alvo) return;
     apagouEm = Date.now();
@@ -3590,8 +3605,10 @@
       return true;
     }
     if (apagado) {
+      const iluminado = alvo;
       guardarEscolha(false);
       acender();
+      if (OPCOES.pausarAoAcender) pausarVideo(iluminado); /* desde a v0.30: o ; que acende também pausa */
       esconderAvisoDasLuzes();
       return true;
     }
@@ -4040,6 +4057,11 @@
       const dados = event.data;
       if (!dados || typeof dados !== 'object' || dados[MENSAGEM] !== true) return;
       /* A página apagou as luzes neste player: o maior vídeo parado recebe o play (tocarAoAbrir) */
+      /* A página acendeu as luzes com ;: o vídeo que está tocando pausa (pausarAoAcender) */
+      if (dados.tipo === 'pausar') {
+        for (const x of videosGrandes(true)) if (!x.paused) x.pause();
+        return;
+      }
       if (dados.tipo === 'tocar') {
         if (!OPCOES.tocarAoAbrir) return;
         const grandes = videosGrandes(true).filter((x) => !x.ended).sort((a, b) => fullArea(b) - fullArea(a));
