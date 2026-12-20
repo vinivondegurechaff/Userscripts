@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Controle de Vídeo
 // @namespace    controle-de-video
-// @version      0.37
+// @version      0.38
 // @description  Atalhos de teclado para velocidade, avanço e retrocesso (de 10 s ou de um quadro), posição, rotação em tela cheia (Z/X ou ⇧←/⇧→), progresso fixo na tela, Picture in Picture, tela cheia nativa, vídeo com 90% a 20% da tela cheia, de 10 em 10% (⇧↑ diminui e ⇧↓ aumenta; o tamanho escolhido fica salvo e vale na próxima tela cheia), espaço (reproduzir/pausar) e ← → (10 s) em todos os sites quando não atrapalham o site, avisos dentro do vídeo, cursor escondido depois de 0,5 s parado em cima de qualquer vídeo, ⇧M (lembrar ou não o mudo) e mudo em vídeos HTML5. No modo normal, a velocidade escolhida fica salva (um valor só, para todos os sites) e vale para os próximos vídeos. Nos sites escolhidos, usa um modo alternativo com os atalhos com Shift (sem Picture in Picture), em que a velocidade muda de 0,25x em 0,25x e não fica salva (cada vídeo começa como o site quiser), e o mudo fica sempre salvo num valor só para todos os sites desse modo. Funciona também nos players embutidos de outros sites (iframes).
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        *://*/*
@@ -15,7 +15,7 @@
 // ==/UserScript==
 
 /*
- * Controle de Vídeo, versão 0.37
+ * Controle de Vídeo, versão 0.38
  * Reescrita enxuta, inspirada no h5player (https://github.com/xxxily/h5player).
  *
  * Modo normal (todos os sites, menos os da lista do modo alternativo):
@@ -88,16 +88,17 @@
  *
  * Modo alternativo (sites da lista SITES_MODO_ALTERNATIVO): quase todos os
  * atalhos usam Shift, para as letras sem Shift ficarem com o site; as exceções
- * são as setas, o espaço, o F, o M, o V (também com Shift) e os números. Sem Picture in Picture, sem
+ * são as setas, o espaço, a vírgula e o ponto, o F, o M, o V (também com Shift) e os números. Sem Picture in Picture, sem
  * voltar para 1x. ⇧P e ⇧N ficam livres para o Reddit (vídeo anterior e próximo).
  * O mudo é sempre lembrado, num valor só para todos os sites do modo
  * alternativo. A velocidade não é lembrada (desde a v0.30): cada vídeo novo
  * começa como o site quiser, e o que se muda aqui não mexe na velocidade salva
  * do modo normal.
- *   <      Diminuir a velocidade em 0,25x (⇧ e a tecla da vírgula); de 1,8x
- *          vai para 1,75x: os valores são sempre múltiplos de 0,25
- *   >      Aumentar a velocidade em 0,25x (⇧ e a tecla do ponto); de 1,8x
- *          vai para 2x
+ *   ,      Diminuir a velocidade em 0,25x, sem Shift (desde a v0.38; antes <,
+ *          com Shift); de 1,8x vai para 1,75x: os valores são sempre
+ *          múltiplos de 0,25. Só com um vídeo na tela
+ *   .      Aumentar a velocidade em 0,25x, sem Shift (desde a v0.38; antes >);
+ *          de 1,8x vai para 2x. Só com um vídeo na tela
  *   ←      Voltar 10 s, sem Shift (segurar repete; só com um vídeo na tela;
  *          toques seguidos somam no aviso)
  *   →      Avançar 10 s, sem Shift (segurar repete; só com um vídeo na tela;
@@ -3126,10 +3127,8 @@
 
   /* Modo alternativo, com Shift (sem Picture in Picture) */
   const SHIFT_ALT = {
-    KeyG: PLAIN_KEYS.g,
-    /* < e > (Shift com vírgula e ponto): mudam a velocidade */
-    Comma: PLAIN_KEYS.a,
-    Period: PLAIN_KEYS.d
+    KeyG: PLAIN_KEYS.g
+    /* < e > (Shift com vírgula e ponto) mudavam a velocidade até a v0.37; desde a v0.38 são , e . sem Shift (PLAIN_ALT) */
   };
   SHIFT_ALT.KeyM = { repeat: false, naTela: true, run: alternarLembrarMudo };
   if (OPCOES.progressoFixo) SHIFT_ALT.KeyV = { repeat: false, naTela: true, run: alternarModoProgresso };
@@ -3148,11 +3147,8 @@
     SHIFT_ALT.KeyL = { repeat: true, naTela: true, run: (m) => passoDeQuadro(m, 1) };
   }
 
-  /* < e > pelo caractere, para teclados em que eles ficam em outra tecla */
-  const CARACTERES_ALT = {
-    '<': PLAIN_KEYS.a,
-    '>': PLAIN_KEYS.d
-  };
+  /* Desde a v0.38 vazio: < e > (com Shift) não mudam mais a velocidade; , e . (sem Shift) estão em PLAIN_ALT */
+  const CARACTERES_ALT = {};
 
   /*
    * Modo alternativo, sem Shift: setas para voltar/avançar 10 s, F para a
@@ -3166,7 +3162,10 @@
     ArrowRight: { repeat: true, naTela: true, run: (m) => seek(m, SEEK_STEP) },
     KeyF: { repeat: false, naTela: true, depoisDeG: false, run: toggleFullscreen },
     KeyM: { repeat: false, naTela: true, depoisDeG: false, run: toggleMute },
-    Space: { repeat: false, naTela: true, run: togglePlay }
+    Space: { repeat: false, naTela: true, run: togglePlay },
+    /* , e . (sem Shift, desde a v0.38; antes < e >): diminuem e aumentam a velocidade em 0,25x, só com um vídeo na tela (no X, o . sem vídeo na tela continua carregando os posts novos) */
+    Comma: { repeat: false, naTela: true, run: PLAIN_KEYS.a.run },
+    Period: { repeat: false, naTela: true, run: PLAIN_KEYS.d.run }
   };
   if (OPCOES.progressoFixo) PLAIN_ALT.KeyV = { repeat: false, naTela: true, depoisDeG: false, run: (m) => alternarProgressoFixo(m) };
   const TEMPO_COMBINACAO_G = 1500; /* ms em que um F, M ou V depois de um G fica com o site */
