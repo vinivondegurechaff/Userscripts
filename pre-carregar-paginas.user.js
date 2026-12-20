@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pré-carregar Páginas
 // @namespace    pre-carregar-paginas
-// @version      0.6
+// @version      0.7
 // @description  Rolagem sem fim: em sites com páginas numeradas ("Próxima", 1 2 3…), deixa a próxima página carregada de antemão e a junta no fim da atual quando você chega perto do fim, com uma faixa de pixels entre as páginas. ⇧N / ⇧P pulam entre as páginas juntadas (ou vão para a próxima / anterior). ⌥⇧P liga e desliga o script no site. Onde não dá para juntar, só prepara a próxima página (page=N).
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        *://*/*
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Pré-carregar Páginas v0.6
+ * Pré-carregar Páginas v0.7
  *
  * O que faz, com uma analogia: é como um garçom que, enquanto você ainda
  * come o primeiro prato, já traz o segundo para a mesa e o deixa pronto ao
@@ -55,8 +55,13 @@
  * Sem destino, a tecla segue para o site.
  *
  * Não roda nos sites da lista SITES_DESLIGADOS (apps e sites que já têm a
- * própria rolagem sem fim) nem no Google, que monta as miniaturas dos
- * resultados com scripts da própria página.
+ * própria rolagem sem fim).
+ *
+ * Imagens montadas por script: alguns sites (como o Google) não põem as
+ * miniaturas no HTML, e sim num script da página, que as coloca no lugar
+ * depois. O script não roda nada da página baixada; em vez disso, lê esses
+ * trechos como texto (o endereço da imagem e em qual imagem ela entra) e
+ * põe a imagem no lugar ele mesmo.
  */
 
 (function () {
@@ -76,6 +81,7 @@
     limiteDePaginas: 20,             // no máximo, quantas páginas juntar numa aba (0 = sem limite; muitas páginas pesam no navegador)
     esconderPaginacao: true,         // esconde os botões de página do site enquanto as páginas são juntadas (voltam quando termina ou para)
     faixaEntrePaginas: true,         // plaquinha de pixels "Página 2" entre as páginas
+    trazerEstilos: true,             // traz junto os estilos da página seguinte que faltam nesta (sites como o Google mandam, em cada página, só os estilos dos resultados dela)
 
     // ----- Reserva (sem rolagem sem fim, em endereços com page=N) -----
     soComLinkParaProxima: true,      // só prepara a próxima se a página tiver um link para ela (evita passar da última página)
@@ -101,10 +107,7 @@
     'mail.google.com', 'docs.google.com', 'drive.google.com', 'outlook.live.com', 'outlook.office.com', 'web.whatsapp.com',
     'netflix.com', 'twitch.tv', 'discord.com', 'spotify.com',
   ];
-  /* Sites que montam imagens e vídeos com scripts da própria página (o Google, por exemplo, põe as miniaturas dos resultados por script, e o script não roda scripts de páginas juntadas): padrões de endereço, para valer em todos os países */
-  const PADROES_DESLIGADOS = [/(^|\.)google\.[a-z.]+$/];
-
-  const VERSAO = '0.6';
+  const VERSAO = '0.7';
   const NOMES_DO_PARAMETRO = ['page', 'pagina', 'paged', 'pg', 'pagenumber']; // trechos do endereço que levam o número da página
   const MARGEM_DO_FIM = 1.2;         // junta a próxima página quando faltam menos de 1,2 telas para o fim
   const PAUSA_ENTRE_PAGINAS_MS = 300; // espera depois de juntar uma página, antes de olhar de novo
@@ -120,7 +123,7 @@
   // ---------------------------------------------------------------------
   if (!/html/i.test(document.contentType || 'text/html')) return;
   const SITE = (location.hostname || '').replace(/^www\./, '');
-  if (SITES_DESLIGADOS.some((s) => SITE === s || SITE.endsWith('.' + s)) || PADROES_DESLIGADOS.some((r) => r.test(SITE))) { log('site da lista SITES_DESLIGADOS: nada a fazer'); return; }
+  if (SITES_DESLIGADOS.some((s) => SITE === s || SITE.endsWith('.' + s))) { log('site da lista SITES_DESLIGADOS: nada a fazer'); return; }
   if (OPCOES.respeitarEconomiaDeDados) {
     try {
       if (navigator.connection && navigator.connection.saveData) { log('economia de dados ligada: nada a fazer'); return; }
@@ -489,6 +492,50 @@
         } catch (_) { /* deixa como está */ }
       }
     }
+  }
+
+  // Imagens que o site põe no lugar com scripts da própria página (o Google faz assim
+  // com as miniaturas dos resultados). Os scripts da página baixada não rodam: aqui eles
+  // são só lidos como texto, e o script copia o endereço da imagem para a <img> certa.
+  //   _setImagesSrc:  var s='data:image/jpeg;base64,…';var ii=['dimg_…'];_setImagesSrc(ii,s);
+  //   google.ldi:     google.ldi={"dimg_…":"https://…"};
+  const SCRIPT_DE_IMAGEM = /var s='([^']+)';var ii=\[([^\]]{0,4000})\];_setImagesSrc\(ii,s\)/g;
+  const MAPA_DE_IMAGENS = /google\.ldi=(\{[^{}]+\})/g;
+  const desescapar = (t) => t.replace(/\\x([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\\//g, '/');
+  const enderecoDeImagem = (u) => /^(data:image\/(png|jpe?g|gif|webp|avif);base64,|https:\/\/)/i.test(u);
+  function porImagem(doc, id, endereco) {
+    if (!id || !enderecoDeImagem(endereco)) return;
+    let img = doc.getElementById(id);
+    if (!img) { try { img = doc.querySelector('img[data-iid="' + CSS.escape(id) + '"]'); } catch (_) { img = null; } }
+    if (!img || img.tagName !== 'IMG') return;
+    img.setAttribute('src', endereco);
+    img.setAttribute('data-deferred', '2');
+  }
+  function imagensDosScripts(doc) {
+    let n = 0;
+    for (const s of doc.querySelectorAll('script:not([src])')) {
+      const t = s.textContent || '';
+      if (t.indexOf('_setImagesSrc(') >= 0) {
+        SCRIPT_DE_IMAGEM.lastIndex = 0;
+        let m;
+        while ((m = SCRIPT_DE_IMAGEM.exec(t))) {
+          const endereco = desescapar(m[1]);
+          const ids = m[2].match(/'([^']+)'/g) || [];
+          for (const q of ids) { porImagem(doc, q.slice(1, -1), endereco); n++; }
+        }
+      }
+      if (t.indexOf('google.ldi=') >= 0) {
+        MAPA_DE_IMAGENS.lastIndex = 0;
+        let m;
+        while ((m = MAPA_DE_IMAGENS.exec(t))) {
+          let mapa = null;
+          try { mapa = JSON.parse(desescapar(m[1])); } catch (_) { continue; }
+          for (const id of Object.keys(mapa || {})) { if (typeof mapa[id] === 'string') { porImagem(doc, id, mapa[id]); n++; } }
+        }
+      }
+    }
+    if (n) log('imagens postas no lugar a partir dos scripts da página:', n);
   }
 
   // "Impressão digital" dos primeiros itens (texto, link e imagem), para notar quando o site
@@ -1131,6 +1178,7 @@
     log('baixando a próxima página:', url);
     carregando = baixar(url)
       .then((r) => {
+        imagensDosScripts(r.doc);
         const pag = extrair(r.doc, r.url);
         if (!pag) throw new Error('não achei a lista nessa página');
         const imp = impressaoDosItens(pag.itens);
@@ -1157,7 +1205,30 @@
     if (estado.soDoGrupo) itens = itens.filter((c) => estado.assinaturas.has(assinatura(c)));
     if (!itens.length) return null;
     const proxima = acharProxima(doc, url);
-    return { itens, url, proximaUrl: proxima ? proxima.href : null };
+    return { itens, url, doc, proximaUrl: proxima ? proxima.href : null };
+  }
+
+  // Estilos (<style>) da página baixada que esta página ainda não tem. O Google, por
+  // exemplo, manda em cada página só os estilos dos resultados que aparecem nela: sem
+  // eles, um vídeo da página 2 aparece desmontado. Os de <noscript> ficam de fora (são
+  // para quem não roda JavaScript e esconderiam a página toda).
+  let estilosConhecidos = null;
+  function trazerEstilos(doc) {
+    if (!OPCOES.trazerEstilos) return;
+    if (!estilosConhecidos) estilosConhecidos = new Set(Array.prototype.map.call(document.querySelectorAll('style'), (s) => s.textContent));
+    let n = 0;
+    for (const s of doc.querySelectorAll('style')) {
+      const texto = s.textContent || '';
+      if (!texto.trim() || estilosConhecidos.has(texto) || s.closest('noscript, template')) continue;
+      estilosConhecidos.add(texto);
+      const novo = document.createElement('style');
+      novo.setAttribute(MARCA, 'estilo');
+      const midia = s.getAttribute('media');
+      if (midia) novo.setAttribute('media', midia);
+      novo.textContent = texto;
+      try { (document.head || document.documentElement).appendChild(novo); n++; } catch (_) { /* a CSP do site não deixou */ }
+    }
+    if (n) log('estilos trazidos da página seguinte:', n);
   }
 
   function inserir(pag) {
@@ -1176,6 +1247,7 @@
       frag.appendChild(no);
       ultimo = no;
     }
+    trazerEstilos(pag.doc);
     const ponto = estado.ponto && estado.ponto.parentNode === lista ? estado.ponto : null;
     lista.insertBefore(frag, ponto);
     estado.ultimo = ultimo || estado.ultimo;
