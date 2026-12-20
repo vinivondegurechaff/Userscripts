@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Modo Teatro
 // @namespace    modo-teatro
-// @version      0.27
-// @description  Escurece a página em volta do vídeo que está tocando, como a extensão Turn Off the Lights, e põe o vídeo no meio da janela. ; (ponto e vírgula) apaga as luzes com o vídeo centralizado, com 90% do tamanho da tela cheia, e acende de novo (o vídeo sempre toca ao apagar, com som); ⇧; (o caractere :) alterna o fundo entre o preto e o modo ambiente, com as cores do vídeo em tempo real (com o vídeo centralizado, ⇧↑ e ⇧↓ aumentam e diminuem de 10% em 10%, de 10% a 100%, e ⇧← e ⇧→ giram o vídeo 90°); Esc também acende (com o vídeo no miniplayer, o Esc fica com o site, que fecha o miniplayer). Com o vídeo fora da tela ou no miniplayer, as luzes acendem até ele voltar. Quando o vídeo termina, o Modo Teatro entra em pausa: as luzes acendem e o vídeo volta ao lugar; o próximo vídeo que tocar apaga de novo. Pausar o vídeo não muda nada: as luzes continuam apagadas. O cursor some só em cima do vídeo. A escolha das luzes (;) fica lembrada em cada site; o fundo (preto ou ambiente) fica lembrado, o mesmo em todos os sites. Em tela cheia, ; e ⇧; não agem e mostram um aviso. Funciona também nos players embutidos de outros sites (iframes).
+// @version      0.28
+// @description  Escurece a página em volta do vídeo que está tocando, como a extensão Turn Off the Lights, e põe o vídeo no meio da janela. ; (ponto e vírgula) apaga as luzes com o vídeo centralizado, com 90% do tamanho da tela cheia, e acende de novo (o vídeo sempre toca ao apagar, com som); ⇧; (o caractere :) alterna o fundo entre o preto e o modo ambiente, com as cores do vídeo em tempo real (com o vídeo centralizado, ⇧↑ e ⇧↓ aumentam e diminuem de 10% em 10%, de 10% a 100%, e ⇧← e ⇧→ giram o vídeo 90°); Esc também acende (com o vídeo no miniplayer, o Esc fica com o site, que fecha o miniplayer). Com o vídeo fora da tela ou no miniplayer, as luzes acendem até ele voltar. Três modos, que o ⇧; alterna (e ficam lembrados, os mesmos em todos os sites): comum (luzes apagadas com o vídeo no lugar), centralizado (vídeo no meio, fundo preto) e ambiente (no meio, com as cores do vídeo); os avisos são ícones. Quando o vídeo termina, o Modo Teatro entra em pausa: as luzes acendem e o vídeo volta ao lugar; o próximo vídeo que tocar apaga de novo. Pausar o vídeo não muda nada: as luzes continuam apagadas. O cursor some só em cima do vídeo. A escolha das luzes (;) fica lembrada em cada site; o fundo (preto ou ambiente) fica lembrado, o mesmo em todos os sites. Em tela cheia, ; e ⇧; não agem e mostram um aviso. Funciona também nos players embutidos de outros sites (iframes).
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        *://*/*
 // @run-at       document-start
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Modo Teatro, versão 0.26 (até a 0.1 se chamava Apagar as Luzes)
+ * Modo Teatro, versão 0.28 (até a 0.1 se chamava Apagar as Luzes)
  * Inspirado na extensão Turn Off the Lights (só a parte de apagar as luzes).
  *
  * Atalho:
@@ -32,6 +32,16 @@
  *        mudo nunca volta por conta do script, e se o próprio site ligar o
  *        mudo de novo nos 3 s seguintes, o script o tira outra vez. Vale o caractere ;, em qualquer layout de teclado,
  *        mesmo os que pedem Shift para digitá-lo.
+ *   ⇧;   Desde a v0.28 (opção tresModos): passa para o próximo dos três modos,
+ *        em ciclo: comum (luzes apagadas, vídeo no lugar), centralizado (vídeo
+ *        no meio, fundo preto) e ambiente (no meio, com as cores do vídeo em
+ *        tempo real), e volta ao comum. O modo fica lembrado, o mesmo em todos
+ *        os sites (padrão, sem nada guardado: centralizado). O ; apaga no
+ *        modo lembrado. Com as luzes acesas, o ⇧; apaga já no modo novo. Os
+ *        avisos são ícones (▭ comum, ◫ centralizado, ❂ ambiente; ▣ tamanho e
+ *        ◇ rotação, com o valor; erros com ! ou ? e a moldura vermelha).
+ *        O texto abaixo, até "Esc", descreve o ⇧; das versões 0.17 a 0.27
+ *        (com tresModos desligado).
  *   ⇧;   (Shift com ponto e vírgula; vale o caractere :) alterna o fundo em
  *        volta do vídeo centralizado: preto ou modo ambiente (as cores do
  *        vídeo, esfumaçadas e mais escuras, acompanhando a imagem em tempo
@@ -224,7 +234,8 @@
 
     /* ----- Atalhos ----- */
     sairComEsc: true,          // Esc também acende as luzes (fora da tela cheia e fora do miniplayer, em que o Esc fica com o site)
-    centralizarSempre: true,   // ; apaga as luzes já com o vídeo no meio da janela, com 90% do tamanho da tela cheia, e o ⇧; alterna o fundo (false = como até a v0.16: ; só apaga, ⇧; liga e desliga o centro)
+    tresModos: true,           // o ⇧; alterna entre três modos: comum (luzes apagadas, vídeo no lugar), centralizado (vídeo no meio, fundo preto) e ambiente (no meio, com as cores do vídeo); o modo fica lembrado, o mesmo em todos os sites; o ; apaga no modo lembrado (false = como até a v0.27, com centralizarSempre)
+    centralizarSempre: true,   // só com tresModos desligado: ; apaga as luzes já com o vídeo no meio da janela, com 90% do tamanho da tela cheia, e o ⇧; alterna o fundo (false = como até a v0.16: ; só apaga, ⇧; liga e desliga o centro)
     modoAmbiente: true,        // com centralizarSempre: ⇧; alterna o fundo em volta do vídeo entre o preto e as cores do vídeo em tempo real; o fundo fica lembrado, o mesmo em todos os sites
     centralizarComShift: true, // só com centralizarSempre desligado: ⇧; apaga as luzes e põe o vídeo no meio da janela, com 90% do tamanho da tela cheia
     tamanhoComShift: true,     // com o vídeo centralizado, ⇧↑ aumenta e ⇧↓ diminui o tamanho, de 10% em 10% (de 10% a 100%, o tamanho inteiro da tela cheia; desde a v0.19, antes até 90%); o tamanho fica lembrado, o mesmo em todos os sites
@@ -255,7 +266,7 @@
     diagnostico: false         // true = mostra mensagens no console
   };
 
-  const VERSAO = '0.27';
+  const VERSAO = '0.28';
   const ESCURIDAO = 1;         // 1 = 100% de escuridão (preto total); 0,9 = 90%
   const LARGURA_MINIMA = 160;  // vídeos menores que isso (ícones, enfeites) são ignorados, em px
   const ALTURA_MINIMA = 90;
@@ -569,12 +580,15 @@
   const CHAVE_MODO_LOCAL = 'modo-teatro:modo-centralizado';
   const CHAVE_MODO_GM = 'modo-centralizado';
   /* Desde a v0.17, com centralizarSempre, o vídeo vai sempre para o meio e este modo antigo não é usado */
-  const usaModo = OPCOES.lembrarModo && OPCOES.centralizarComShift && !OPCOES.centralizarSempre && !EM_IFRAME;
-  const CENTRO_SEMPRE = OPCOES.centralizarSempre && !EM_IFRAME;
+  /* Desde a v0.28, com tresModos, os três modos têm memória própria (mais abaixo) e o modo antigo não é usado */
+  const TRES_MODOS = OPCOES.tresModos && !EM_IFRAME;
+  const usaModoAntigo = OPCOES.lembrarModo && OPCOES.centralizarComShift && !OPCOES.centralizarSempre && !OPCOES.tresModos && !EM_IFRAME;
+  const usaModo = TRES_MODOS || usaModoAntigo;
+  const CENTRO_SEMPRE = OPCOES.centralizarSempre && !OPCOES.tresModos && !EM_IFRAME;
   let modoCentro = false;
   let pedidoModo = 0;     /* cada pedido ao AdGuard e cada troca sua ganham um número: só a resposta mais nova vale */
   let modoLidoDoAdGuard = false;
-  if (usaModo) {
+  if (usaModoAntigo) {
     try {
       modoCentro = paraSimNao(localStorage.getItem(CHAVE_MODO_LOCAL));
     } catch (err) {
@@ -594,7 +608,7 @@
 
   /* Você trocou o modo (⇧;): vale para todos os sites */
   function guardarModo (valor) {
-    if (!usaModo) return;
+    if (!usaModoAntigo) return;
     pedidoModo++;
     modoCentro = valor;
     copiarModoNoSite(valor);
@@ -609,7 +623,7 @@
 
   /* Pede o modo ao AdGuard; a resposta vale quando chegar, se você não trocou o modo nesse meio-tempo */
   function lerModo () {
-    if (!usaModo || !temGM) return;
+    if (!usaModoAntigo || !temGM) return;
     modoLidoDoAdGuard = true;
     const numero = ++pedidoModo;
     const aoChegar = (bruto) => {
@@ -646,7 +660,7 @@
     if (!modoLidoDoAdGuard) lerModo();
   }
 
-  if (usaModo) {
+  if (usaModoAntigo) {
     ouvintesDeInicio.push(lerModoUmaVez);
     /* Ao voltar para a aba, o modo pode ter mudado em outro site */
     document.addEventListener('visibilitychange', () => {
@@ -665,11 +679,12 @@
    */
   const CHAVE_AMBIENTE_LOCAL = 'modo-teatro:modo-ambiente';
   const CHAVE_AMBIENTE_GM = 'modo-ambiente';
-  const usaAmbiente = CENTRO_SEMPRE && OPCOES.modoAmbiente;
+  const usaAmbiente = (CENTRO_SEMPRE || TRES_MODOS) && OPCOES.modoAmbiente;
+  const usaAmbienteAntigo = usaAmbiente && !TRES_MODOS;
   let ambienteLigado = false;
   let pedidoAmbiente = 0;   /* só a resposta mais nova do AdGuard vale, e nenhuma vale depois de você trocar o fundo */
   let ambienteLidoDoAdGuard = false;
-  if (usaAmbiente) {
+  if (usaAmbienteAntigo) {
     try {
       ambienteLigado = paraSimNao(localStorage.getItem(CHAVE_AMBIENTE_LOCAL));
     } catch (err) {
@@ -687,7 +702,7 @@
 
   /* Você trocou o fundo (⇧;): vale para todos os sites */
   function guardarAmbiente (valor) {
-    if (!usaAmbiente) return;
+    if (!usaAmbienteAntigo) return;
     pedidoAmbiente++;
     ambienteLigado = valor;
     copiarAmbienteNoSite(valor);
@@ -701,7 +716,7 @@
   }
 
   function lerAmbiente () {
-    if (!usaAmbiente || !temGM) return;
+    if (!usaAmbienteAntigo || !temGM) return;
     ambienteLidoDoAdGuard = true;
     const numero = ++pedidoAmbiente;
     const aoChegar = (bruto) => {
@@ -727,10 +742,118 @@
     if (!ambienteLidoDoAdGuard) lerAmbiente();
   }
 
-  if (usaAmbiente) {
+  if (usaAmbienteAntigo) {
     ouvintesDeInicio.push(lerAmbienteUmaVez);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && ambienteLidoDoAdGuard) lerAmbiente();
+    });
+  }
+
+  /* ------------------------------------------------------------ os três modos (desde a v0.28) */
+
+  /*
+   * Três modos, um só para todos os sites, que o ⇧; alterna em ciclo:
+   *   comum: as luzes apagam e o vídeo fica onde está;
+   *   centralizado: o vídeo vai para o meio da janela, com fundo preto;
+   *   ambiente: no meio, com as cores do vídeo em volta.
+   * O modo fica no armazenamento do AdGuard, com uma cópia no localStorage de
+   * cada site, lida na hora (como o modo e o fundo das versões anteriores).
+   * Sem nada guardado, vale o centralizado, que era o padrão da v0.17 à v0.27
+   * (com o fundo ambiente, se esse fundo estava lembrado neste site).
+   * modoCentro e ambienteLigado continuam existindo, derivados do modo.
+   */
+  const MODOS = OPCOES.modoAmbiente ? ['comum', 'centralizado', 'ambiente'] : ['comum', 'centralizado'];
+  const CHAVE_MODOS_LOCAL = 'modo-teatro:tres-modos';
+  const CHAVE_MODOS_GM = 'tres-modos';
+  let modoAtual = 'centralizado';
+  let pedidoModos = 0;      /* só a resposta mais nova do AdGuard vale, e nenhuma vale depois de você trocar o modo */
+  let modosLidoDoAdGuard = false;
+  const modoValido = (v) => (MODOS.includes(v) ? v : null);
+
+  function definirModoAtual (m) {
+    modoAtual = m;
+    modoCentro = m !== 'comum';
+    ambienteLigado = m === 'ambiente';
+  }
+
+  if (TRES_MODOS) {
+    definirModoAtual('centralizado');
+    try {
+      const guardado = modoValido(localStorage.getItem(CHAVE_MODOS_LOCAL));
+      if (guardado) definirModoAtual(guardado);
+      else if (OPCOES.modoAmbiente && paraSimNao(localStorage.getItem(CHAVE_AMBIENTE_LOCAL))) definirModoAtual('ambiente');
+    } catch (err) {
+      log('não consegui ler o modo guardado neste site', err);
+    }
+  }
+
+  function copiarModosNoSite (m) {
+    try {
+      localStorage.setItem(CHAVE_MODOS_LOCAL, m);
+    } catch (err) {
+      log('não consegui guardar o modo neste site', err);
+    }
+  }
+
+  /* Você trocou o modo (⇧;): vale para todos os sites */
+  function guardarModos (m) {
+    if (!TRES_MODOS) return;
+    pedidoModos++;
+    definirModoAtual(m);
+    copiarModosNoSite(m);
+    if (!temGM) return;
+    try {
+      const r = GM_setValue(CHAVE_MODOS_GM, m);
+      if (r && typeof r.then === 'function') r.then(null, (err) => log('não consegui gravar o modo no AdGuard', err));
+    } catch (err) {
+      log('não consegui gravar o modo no AdGuard', err);
+    }
+  }
+
+  /* Põe o que está na tela de acordo com o modo (com as luzes apagadas): centraliza, desfaz o centro e troca o fundo */
+  function ajustarAoModo () {
+    if (!apagado || fullscreenElement()) return;
+    if (modoCentralizado() && !centralizado) {
+      if (!pausadoPelaTelaCheia && !pausadoPeloVideo) centralizar();
+    } else if (!modoCentralizado() && centralizado) {
+      anguloCentro = 0;
+      descentralizar();
+    }
+    ultimoEstilo = '';
+    agendar();
+  }
+
+  /* Pede o modo ao AdGuard; a resposta vale quando chegar, se você não trocou o modo nesse meio-tempo */
+  function lerModos () {
+    if (!TRES_MODOS || !temGM) return;
+    modosLidoDoAdGuard = true;
+    const numero = ++pedidoModos;
+    const aoChegar = (bruto) => {
+      const valor = modoValido(bruto);
+      if (numero !== pedidoModos || !valor) return;
+      copiarModosNoSite(valor);
+      if (valor === modoAtual) return;
+      definirModoAtual(valor);
+      log('modo lembrado: ' + valor);
+      ajustarAoModo();
+    };
+    try {
+      const bruto = GM_getValue(CHAVE_MODOS_GM, null);
+      if (bruto && typeof bruto.then === 'function') bruto.then(aoChegar, (err) => log('não consegui ler o modo no AdGuard', err));
+      else aoChegar(bruto);
+    } catch (err) {
+      log('não consegui ler o modo no AdGuard', err);
+    }
+  }
+
+  function lerModosUmaVez () {
+    if (!modosLidoDoAdGuard) lerModos();
+  }
+
+  if (TRES_MODOS) {
+    ouvintesDeInicio.push(lerModosUmaVez);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && modosLidoDoAdGuard) lerModos();
     });
   }
 
@@ -1236,7 +1359,7 @@
       if (aplicarNoPlayer(true)) avisarTamanho();
       agendar();
     }
-    mostrarAviso(anguloCentro ? 'Vídeo Girado ' + anguloCentro + '°' : 'Vídeo Sem Giro');
+    mostrarAviso('Rotação: ' + anguloCentro + '°');
   }
 
   /* Muda o degrau do tamanho e, se o vídeo está centralizado, refaz o centro na hora */
@@ -1253,7 +1376,7 @@
         agendar();
       }
     }
-    mostrarAviso('Vídeo ' + Math.round(tamanhoCentro * 100) + '%');
+    mostrarAviso('Tamanho: ' + Math.round(tamanhoCentro * 100) + '%');
   }
 
   /* Posição e tamanho no meio da janela: o tamanho escolhido do que a tela cheia ocuparia */
@@ -2947,7 +3070,7 @@
    * iguais no tema claro e no escuro do sistema. O aviso fica sobre o vídeo ou a página, que podem ser
    * claros ou escuros em qualquer tema: o fundo escuro destaca o aviso nas cenas claras, e a moldura
    * clara, nas escuras. */
-  const CORES_AVISO = { fundo: '#28282c', texto: '#ffffff', moldura: '#9a9a9a' };
+  const CORES_AVISO = { fundo: '#28282c', texto: '#ffffff', moldura: '#9a9a9a', erro: '#e5484d' }; /* erro: moldura dos avisos de erro */
   /* Texto do aviso: escondido para os leitores de tela quando o aviso é desenhado em pixels */
   const LEGENDA_OCULTA = 'all:initial;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none;';
   const LEGENDA_VISIVEL = 'all:initial;display:block;min-width:0;font:inherit;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;';
@@ -2959,11 +3082,26 @@
    * aparece quando o aviso começa com texto. O " · " ganha um espaço fino de
    * cada lado. O texto por extenso continua sendo o que o leitor de tela lê.
    */
-  const ICONE_DO_ESTADO = { 'Mudo': '🔇', 'Som': '🔊', 'Pausado': '⏸', 'Reproduzindo': '⏵', 'Tela Cheia': '⛶', 'Picture in Picture': '⧉' };
-  const ICONE_DO_VALOR = [['Velocidade: ', '⏩ '], ['Avanço: ', '↻ '], ['Retrocesso: ', '↺ ']];
+  const ICONE_DO_ESTADO = {
+    'Mudo': '🔇', 'Som': '🔊', 'Pausado': '⏸', 'Reproduzindo': '⏵', 'Tela Cheia': '⛶', 'Picture in Picture': '⧉',
+    'Modo Comum': '▭', 'Modo Centralizado': '◫', 'Modo Ambiente': '❂'
+  };
+  const ICONE_DO_VALOR = [['Velocidade: ', '⏩ '], ['Avanço: ', '↻ '], ['Retrocesso: ', '↺ '], ['Tamanho: ', '▣ '], ['Rotação: ', '◇ ']];
+
+  /*
+   * Erros e ausências: o ícone do recurso e um ponto de exclamação (ou de
+   * interrogação, quando o dado não existe), com a moldura vermelha. O nome
+   * por extenso continua sendo o que o leitor de tela lê.
+   */
+  const ERRO_DESENHADO = {
+    'Modo Teatro Indisponível em Tela Cheia': '◫ !',
+    'Modo Ambiente Indisponível': '❂ !',
+    'Nenhum Vídeo Encontrado': '◫ ?'
+  };
   const SEPARADOR_DESENHADO = ' \u2009·\u2009 ';
 
   function textoDesenhado (texto) {
+    if (OPCOES.usarIcones && ERRO_DESENHADO[texto]) return ERRO_DESENHADO[texto];
     if (!OPCOES.usarIcones) return SETINHA + texto.split(' · ').join(SEPARADOR_DESENHADO);
     let comIcone = false;
     const partes = texto.split(' · ').map((parte, n) => {
@@ -3086,6 +3224,12 @@
       '⧉': '#########|#.......#|#.......#|#...###.#|#...###.#|#.......#|#########' /* Picture in Picture */,
       '↻': '..###.#|.#...##|#...###|#......|#.....#|.#...#.|..###..' /* avanço */,
       '↺': '#.###..|##...#.|###...#|......#|#.....#|.#...#.|..###..' /* retrocesso */,
+      '▣': '#######|#.....#|#.###.#|#.###.#|#.###.#|#.....#|#######' /* tamanho: o vídeo dentro da tela (o mesmo do Controle de Vídeo) */,
+      '◇': '...#...|..#.#..|.#...#.|#.....#|.#...#.|..#.#..|...#...' /* rotação: o quadro girado (o mesmo do Controle de Vídeo) */,
+      /* Os três modos (v0.28): a tela com o vídeo no lugar, no meio e no meio com o brilho em volta */
+      '▭': '###########|#.###.....#|#.###.....#|#.###.....#|#.........#|#.........#|###########' /* modo comum: o vídeo no canto, fora do meio */,
+      '◫': '###########|#.........#|#...###...#|#...###...#|#...###...#|#.........#|###########' /* modo centralizado */,
+      '❂': '###########|#..#.#.#..#|#...###...#|#..#####..#|#...###...#|#..#.#.#..#|###########' /* modo ambiente */,
       '\u2009': '.|.|.|.|.|.|.' /* espaço fino, em volta do " · " */
     };
 
@@ -3240,7 +3384,7 @@
     if (aviso.parentNode !== pai) pai.appendChild(aviso);
     const cores = CORES_AVISO;
     const f = fatorAviso();
-    aviso.style.cssText = estiloAviso(f) + 'background:' + cores.fundo + ';color:' + cores.texto + ';' + moldura(cores.moldura, 4 * f) + (!cheia && paginaInvertida() ? 'filter:hue-rotate(180deg) invert(1);' : '');
+    aviso.style.cssText = estiloAviso(f) + 'background:' + cores.fundo + ';color:' + cores.texto + ';' + moldura(ERRO_DESENHADO[texto] ? cores.erro : cores.moldura, 4 * f) + (!cheia && paginaInvertida() ? 'filter:hue-rotate(180deg) invert(1);' : '');
     const emPixels = desenharAviso(textoDesenhado(texto), cores.texto, window.innerWidth * 0.9 - 36 * f);
     legenda.style.cssText = emPixels ? LEGENDA_OCULTA : LEGENDA_VISIVEL;
     legenda.textContent = emPixels ? texto : SETINHA + texto;
@@ -3258,7 +3402,7 @@
 
   /* Ao acender (ou desfazer o centro), nenhum aviso aparece; se o "Modo Teatro" ou o "Vídeo Centralizado" ainda estiver na tela, ele some na hora */
   function esconderAvisoDasLuzes () {
-    if (aviso && legenda && /(Modo Teatro|Vídeo Centralizado|Modo Ambiente)$/.test(legenda.textContent)) esconderAviso();
+    if (aviso && legenda && /(Modo Teatro|Vídeo Centralizado|Modo Comum|Modo Centralizado|Modo Ambiente)$/.test(legenda.textContent)) esconderAviso();
   }
 
   /* ------------------------------------------------------------ teclado */
@@ -3272,12 +3416,13 @@
 
   /* ⇧; : vale o caractere : digitado com Shift (sem ⌘, ⌃ ou ⌥) */
   function ehAtalhoDoCentro (event, semOutras) {
-    const ligado = OPCOES.centralizarSempre ? OPCOES.modoAmbiente : OPCOES.centralizarComShift;
+    const ligado = OPCOES.tresModos || (OPCOES.centralizarSempre ? OPCOES.modoAmbiente : OPCOES.centralizarComShift);
     return ligado && semOutras && event.shiftKey && event.key === ':';
   }
 
   /* ⇧;: desde a v0.17, troca o fundo (preto ou ambiente); com centralizarSempre desligado, liga e desliga o centro */
   function atalhoComShift (preferido) {
+    if (TRES_MODOS) return ciclarModo(preferido);
     return OPCOES.centralizarSempre ? alternarAmbiente(preferido) : alternarCentro(preferido);
   }
 
@@ -3365,11 +3510,12 @@
     /* Confere o modo e o fundo no AdGuard (a resposta pode chegar depois e ajustar o centro ou o fundo) */
     lerModo();
     lerAmbiente();
+    lerModos();
     if (apagar(preferido)) {
       guardarEscolha(true);
       /* No modo centralizado (desde a v0.17, o padrão), o vídeo já vai para o meio */
       const noCentro = modoCentralizado() && centralizar();
-      mostrarAviso(noCentro ? avisoDoCentro() : 'Modo Teatro');
+      mostrarAviso(TRES_MODOS ? avisoDoModo(noCentro || !modoCentralizado()) : noCentro ? avisoDoCentro() : 'Modo Teatro');
       return true;
     }
     if (apagaSozinho()) {
@@ -3379,6 +3525,42 @@
     }
     mostrarAviso('Nenhum Vídeo Encontrado');
     return false;
+  }
+
+  /* Aviso do modo atual (com tresModos); noLugarCerto = false: o vídeo não pôde ir para o meio, e as luzes apagaram com ele no lugar */
+  const NOME_DO_MODO = { comum: 'Modo Comum', centralizado: 'Modo Centralizado', ambiente: 'Modo Ambiente' };
+  function avisoDoModo (noLugarCerto) {
+    if (noLugarCerto === false) return NOME_DO_MODO.comum;
+    if (modoAtual === 'ambiente' && !(alvo instanceof HTMLVideoElement)) return 'Modo Ambiente Indisponível';
+    return NOME_DO_MODO[modoAtual];
+  }
+
+  /*
+   * ⇧; (desde a v0.28, com tresModos): passa para o próximo modo, em ciclo:
+   * comum → centralizado → ambiente → comum. O modo fica lembrado, o mesmo em
+   * todos os sites. Com as luzes apagadas, a tela muda na hora e o aviso mostra
+   * o ícone do modo novo. Com as luzes acesas, o ⇧; apaga, como o ;, já no
+   * modo novo. preferido: o player embutido em que você apertou ⇧;.
+   */
+  function ciclarModo (preferido) {
+    if (OPCOES.bloquearEmTelaCheia && emTelaCheia()) {
+      mostrarAviso(AVISO_TELA_CHEIA);
+      return false;
+    }
+    const antes = modoAtual;
+    const novo = MODOS[(MODOS.indexOf(antes) + 1) % MODOS.length];
+    guardarModos(novo);
+    if (!apagado) {
+      if (alternar(preferido)) return true;
+      /* Nada apagou (nenhum vídeo): o modo fica como estava */
+      guardarModos(antes);
+      return false;
+    }
+    suspensoNestaAba = false;
+    ajustarAoModo();
+    mostrarAviso(avisoDoModo(modoCentralizado() ? centralizado || pausadoPeloVideo : true));
+    log('modo: ' + novo);
+    return true;
   }
 
   /* Aviso do vídeo que acabou de ir para o meio: o nome do fundo */
@@ -3586,7 +3768,7 @@
     } else if (dados.tipo === 'tecla' || dados.tipo === 'centro') {
       const naTela = grandeOBastante(quadro) && visibleArea(quadro) > 0;
       if (dados.tipo === 'centro') {
-        if (OPCOES.centralizarSempre ? OPCOES.modoAmbiente : OPCOES.centralizarComShift) atalhoComShift(naTela ? quadro : null);
+        if (OPCOES.tresModos || (OPCOES.centralizarSempre ? OPCOES.modoAmbiente : OPCOES.centralizarComShift)) atalhoComShift(naTela ? quadro : null);
       } else {
         alternar(naTela ? quadro : null);
       }
@@ -3795,8 +3977,9 @@
       /* Vídeo que já tocava antes de o script chegar: a reserva do AdGuard passa a importar */
       if (Array.from(document.getElementsByTagName('video')).some(isPlaying)) {
         if (reservaPendente) lerReserva();
-        if (usaModo) lerModoUmaVez();
-        if (usaAmbiente) lerAmbienteUmaVez();
+        if (usaModoAntigo) lerModoUmaVez();
+        if (usaAmbienteAntigo) lerAmbienteUmaVez();
+        if (TRES_MODOS) lerModosUmaVez();
       }
       if (apagaSozinho()) apagarSeJaTocando();
     };
