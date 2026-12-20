@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Controle de Vídeo
 // @namespace    controle-de-video
-// @version      0.35
-// @description  Atalhos de teclado para velocidade, avanço e retrocesso (de 10 s ou de um quadro), posição, rotação em tela cheia (Z/X ou ⇧←/⇧→), progresso fixo na tela, Picture in Picture, tela cheia nativa, vídeo com 90% a 20% da tela cheia, de 10 em 10% (⇧↓ e ⇧↑; o tamanho escolhido fica salvo e vale na próxima tela cheia), cursor escondido em tela cheia e mudo em vídeos HTML5. No modo normal, a velocidade escolhida fica salva (um valor só, para todos os sites) e vale para os próximos vídeos. Nos sites escolhidos, usa um modo alternativo com os atalhos com Shift (sem Picture in Picture), em que a velocidade muda de 0,25x em 0,25x e não fica salva (cada vídeo começa como o site quiser), e o mudo fica sempre salvo num valor só para todos os sites desse modo. Funciona também nos players embutidos de outros sites (iframes).
+// @version      0.37
+// @description  Atalhos de teclado para velocidade, avanço e retrocesso (de 10 s ou de um quadro), posição, rotação em tela cheia (Z/X ou ⇧←/⇧→), progresso fixo na tela, Picture in Picture, tela cheia nativa, vídeo com 90% a 20% da tela cheia, de 10 em 10% (⇧↑ diminui e ⇧↓ aumenta; o tamanho escolhido fica salvo e vale na próxima tela cheia), espaço (reproduzir/pausar) e ← → (10 s) em todos os sites quando não atrapalham o site, avisos dentro do vídeo, cursor escondido depois de 0,5 s parado em cima de qualquer vídeo, ⇧M (lembrar ou não o mudo) e mudo em vídeos HTML5. No modo normal, a velocidade escolhida fica salva (um valor só, para todos os sites) e vale para os próximos vídeos. Nos sites escolhidos, usa um modo alternativo com os atalhos com Shift (sem Picture in Picture), em que a velocidade muda de 0,25x em 0,25x e não fica salva (cada vídeo começa como o site quiser), e o mudo fica sempre salvo num valor só para todos os sites desse modo. Funciona também nos players embutidos de outros sites (iframes).
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        *://*/*
 // @grant        GM_getValue
@@ -15,7 +15,7 @@
 // ==/UserScript==
 
 /*
- * Controle de Vídeo, versão 0.35
+ * Controle de Vídeo, versão 0.37
  * Reescrita enxuta, inspirada no h5player (https://github.com/xxxily/h5player).
  *
  * Modo normal (todos os sites, menos os da lista do modo alternativo):
@@ -32,6 +32,11 @@
  *          v0.28, quando o K dá play, o vídeo sempre começa com som (tira o
  *          mudo e, se o volume estava em zero, volta a 50%); pausar não mexe
  *          no som (opção kTiraMudo)
+ *   ← →    Voltar e avançar 10 s (desde a v0.37; segurar repete; toques
+ *          seguidos somam no aviso). Como o espaço, só funcionam quando não
+ *          atrapalham o site: com um vídeo grande na tela e sem o foco num
+ *          botão, link, campo, barra ou outro controle da página (opção
+ *          setasPulam10s). No modo alternativo, elas já eram assim
  *   Espaço O mesmo que o K (desde a v0.22), só quando não atrapalha o site:
  *          com um vídeo grande na tela (não as prévias pequenas) e sem o foco
  *          num botão, link, campo ou outro controle da página, onde o espaço
@@ -43,6 +48,12 @@
  *          próprio navegador) ou padrão (a do site). A escolha fica salva. Na
  *          nativa, os controles do navegador ficam escondidos (use os atalhos)
  *   M      Mudo: liga e desliga
+ *   ⇧M     Lembrar ou não o mudo (desde a v0.37): ligado, o M passa a guardar o
+ *          mudo (o mesmo valor para todos os sites) e cada vídeo novo começa
+ *          com ele; desligado, o M vale só para o vídeo atual. A escolha fica
+ *          salva, uma para cada modo (normal: desligado de início; alternativo:
+ *          ligado de início). Ao ligar, o mudo do vídeo atual já fica guardado.
+ *          Aviso nos dois sentidos ("Lembrar Mudo: Sim" / "Lembrar Mudo: Não")
  *   P      Picture in Picture
  *   V      Mostrar o progresso do vídeo até apertar V de novo, no modo escolhido
  *          com ⇧V: barra fina embaixo do vídeo (padrão, desde a v0.31, como a
@@ -58,20 +69,21 @@
  *          para baixo (180°), -90° e normal de novo, nos dois sentidos)
  *          (fora da tela cheia, Z, X, ⇧← e ⇧→ seguem para o site; ao sair
  *          da tela cheia, o vídeo volta ao normal)
- *   ⇧↓     Só em tela cheia: diminuir o vídeo um degrau de 10% (100% → 90% →
+ *   ⇧↑     Só em tela cheia: diminuir o vídeo um degrau de 10% (100% → 90% →
  *          80% … → 20% do tamanho da tela; antes da v0.32, de 20 em 20%),
- *          sempre no centro
- *   ⇧↑     Só em tela cheia: aumentar o vídeo um degrau de 10% (20% → 30% →
+ *          sempre no centro (desde a v0.37 é o ⇧↑ que diminui; antes, o ⇧↓)
+ *   ⇧↓     Só em tela cheia: aumentar o vídeo um degrau de 10% (20% → 30% →
  *          40% … → 100%)
  *          (fora da tela cheia, ⇧↓ e ⇧↑ seguem para o site; ao sair da tela
  *          cheia, o vídeo volta ao normal fora dela). Desde a v0.27, o tamanho
  *          escolhido fica salvo, um só para todos os sites e nos dois modos:
  *          na próxima vez que um vídeo entrar em tela cheia (por F, pelo
  *          botão do site ou por duplo clique), ele já abre nesse tamanho, com
- *          o aviso ("Tamanho: 80%"). ⇧↑ até 100% volta ao normal e salva
+ *          o aviso ("Tamanho: 80%"). ⇧↓ até 100% volta ao normal e salva
  *          100%. Chave "tamanho-tela-cheia".
  * No MEGA, A e D passam pelas velocidades do próprio player, e K também
- * funciona antes do primeiro play. ⇧P e ⇧N ficam livres para o MEGA
+ * funciona antes do primeiro play; as setas ← e → ficam com o MEGA
+ * (SITES_COM_SETAS_PROPRIAS). ⇧P e ⇧N ficam livres para o MEGA
  * (mídia anterior e próxima).
  *
  * Modo alternativo (sites da lista SITES_MODO_ALTERNATIVO): quase todos os
@@ -99,6 +111,8 @@
  *          vídeo na tela; logo depois de um G, o F fica com o site)
  *   M      Mudo: liga e desliga, sem Shift (só com um vídeo na tela; logo
  *          depois de um G, o M fica com o site, para não atrapalhar o G, M do X)
+ *   ⇧M     Lembrar ou não o mudo, como no modo normal (só com um vídeo na tela;
+ *          de início, lembrar: ligado). Sem trava depois do G
  *   0–9    Ir para 0%, 10%… 90% do vídeo, sem Shift (só com um vídeo na tela)
  *   V      Mostrar o progresso do vídeo até apertar V de novo, sem Shift
  *          (só com um vídeo na tela; logo depois de um G, o V fica com o
@@ -109,8 +123,8 @@
  *          no modo novo. Sem trava depois do G
  *   ⇧Z ou ⇧←  Só em tela cheia: girar o vídeo 90° para a esquerda
  *   ⇧X ou ⇧→  Só em tela cheia: girar o vídeo 90° para a direita
- *   ⇧↓     Só em tela cheia: diminuir o vídeo (100% → 90% → 80% … → 20%, de 10 em 10%), no centro
- *   ⇧↑     Só em tela cheia: aumentar o vídeo (20% → 30% → 40% … → 100%)
+ *   ⇧↑     Só em tela cheia: diminuir o vídeo (100% → 90% → 80% … → 20%, de 10 em 10%), no centro
+ *   ⇧↓     Só em tela cheia: aumentar o vídeo (20% → 30% → 40% … → 100%)
  *
  * Nos dois modos:
  *   ⌘⌃V    Ativar/desativar o script nesta página
@@ -127,15 +141,15 @@
  * S (modo normal) volta para 1x e salva 1x.
  *
  * Pausa: pausar ou dar play não fica lembrado; cada vídeo novo começa como o
- * site quiser. A memória do mudo está sempre ligada no modo alternativo (desde
- * a v0.30 não há mais a opção lembrarMudo) e não vale no modo normal.
+ * site quiser. A memória do mudo (⇧M, desde a v0.37) começa ligada no modo
+ * alternativo e desligada no modo normal, e cada modo guarda a sua escolha.
  *
- * Mudo salvo (só no modo alternativo, desde a v0.11): o mudo (ligado ou
- * desligado) escolhido com M fica guardado numa escolha só, para os sites do
- * modo alternativo (X e Reddit), como o volume da TV, que é o mesmo em
- * qualquer canal. Cada vídeo novo que começa a tocar nesses sites recebe esse
- * estado. No modo normal, o M vale só para o vídeo atual, e o mudo salvo não é
- * aplicado. Só o atalho conta: o botão de mudo do próprio site
+ * Mudo salvo (modo alternativo, desde a v0.11; no modo normal só com o ⇧M
+ * ligado, desde a v0.37): o mudo (ligado ou desligado) escolhido com M fica
+ * guardado numa escolha só, para todos os sites, como o volume da TV, que é o
+ * mesmo em qualquer canal. Cada vídeo novo que começa a tocar recebe esse
+ * estado. Com a memória desligada (⇧M), o M vale só para o vídeo atual, e o
+ * mudo salvo não é aplicado. Só o atalho conta: o botão de mudo do próprio site
  * não muda o que está salvo. Se o navegador não deixar um vídeo começar com
  * som (bloqueio de reprodução automática), ele continua tocando sem som.
  *
@@ -173,7 +187,15 @@
  * "Tela Cheia: Padrão/Nativa" leva o ícone e a palavra. Erros mostram o ícone do
  * recurso com "!" (ou "?") e a moldura vermelha. O leitor de tela continua
  * lendo o texto por extenso.
- * Os avisos ficam a 40 px do canto superior esquerdo, com a caixa (fundo e
+ * Posição dos avisos (desde a v0.37, opção avisoNoVideo): ficam dentro do vídeo
+ * em que você agiu, a 24 px (DISTANCIA_DO_VIDEO) da borda de cima e da borda da
+ * esquerda da imagem (sem as faixas pretas do vídeo, e só a parte que está na
+ * tela). Se a imagem visível for pequena (menos de 360 px de largura ou 120 px
+ * de altura, como uma prévia ou um vídeo reduzido a 20%) ou se não houver vídeo
+ * (como no "Script Ativado" sem vídeo), o aviso volta ao canto da janela, a
+ * 40 px do topo e da esquerda, como até a v0.36. A posição é calculada quando o
+ * aviso aparece; se você rolar a página com ele na tela, ele não acompanha.
+ * Os avisos têm a caixa (fundo e
  * moldura), no tamanho padrão (pixels de 2 px e 40 px de altura; constante
  * ESCALA_AVISO). Em janelas muito largas (2.500 px ou mais, como um monitor
  * grande em tela cheia), o aviso fica 1,5 vez maior (pixels de 3 px), com a
@@ -194,10 +216,16 @@
  * some ao soltar (se o V ou o ⇧V já estiver ligado, nada muda). Os avisos de
  * avanço, retrocesso, posição e quadro a quadro mostram só o valor ("↻ 10 s").
  *
+ * Cursor em cima do vídeo (desde a v0.37, opção esconderCursorSobreVideo):
+ * em qualquer vídeo, dentro ou fora da tela cheia, o cursor do mouse some
+ * depois de 0,5 s parado em cima do player (o vídeo e os controles do site em
+ * volta dele) e volta ao mexer o mouse. Prévias pequenas (as miniaturas que
+ * tocam ao passar o mouse) não contam. O Modo Teatro deixou de esconder o
+ * cursor em cima do vídeo: quem faz isso é este script.
  * Cursor em tela cheia: quando um vídeo entra em tela cheia (pelo F, pelo
  * botão do site ou de qualquer outro jeito), o cursor do mouse some na hora.
- * Mexer o mouse traz o cursor de volta; depois de 1 s parado, ele some de
- * novo. Ao sair da tela cheia, tudo volta ao normal (opção
+ * Mexer o mouse traz o cursor de volta; depois de 0,5 s parado (1 s até a
+ * v0.36), ele some de novo. Ao sair da tela cheia, tudo volta ao normal (opção
  * esconderCursorEmTelaCheia). Vale também quando a página principal põe o
  * quadro do player (iframe) em tela cheia: dentro do quadro, o script percebe
  * que a janela passou a ter o tamanho da tela inteira.
@@ -221,7 +249,10 @@
     avisarVelocidadeNova: true, // ao começar um vídeo novo, mostra a velocidade se ela não for 1x
     ignorarVideosPequenos: true, // vídeos pequenos (menos de 8% da janela), como as prévias que tocam ao passar o mouse numa miniatura do YouTube, não mostram o aviso de vídeo novo (velocidade, mudo) nem levam o progresso fixo do V; a velocidade e o mudo salvos continuam valendo neles, e os atalhos agem neles normalmente (false = como até a v0.7)
     fTelaCheiaDoSite: true, // F (modo normal) abre e fecha a tela cheia, no modo escolhido com ⇧F (de início, a do site); false = o F fica com o site
-    esconderCursorEmTelaCheia: true, // com um vídeo em tela cheia (de qualquer jeito: F, botão do site, duplo clique), o cursor do mouse some na hora; mexer o mouse traz o cursor de volta, e ele some de novo depois de 1 s parado. Ao sair da tela cheia, volta ao normal (false = o cursor fica como o site quiser)
+    esconderCursorEmTelaCheia: true, // com um vídeo em tela cheia (de qualquer jeito: F, botão do site, duplo clique), o cursor do mouse some na hora; mexer o mouse traz o cursor de volta, e ele some de novo depois de 0,5 s parado. Ao sair da tela cheia, volta ao normal (false = o cursor fica como o site quiser)
+    esconderCursorSobreVideo: true, // fora da tela cheia também: o cursor some depois de 0,5 s parado em cima de qualquer vídeo (o vídeo e os controles do site em volta); mexer o mouse traz o cursor de volta. Prévias pequenas, como as miniaturas do YouTube, não contam (false = o cursor fica como o site quiser)
+    setasPulam10s: true, // modo normal: ← e → voltam e avançam 10 s (segurar repete), como o espaço, só com um vídeo grande na tela e sem o foco num botão, link, campo, barra ou outro controle da página; senão, seguem para o site (false = as setas ficam sempre com o site). No modo alternativo, as setas já faziam isso
+    avisoNoVideo: true, // os avisos aparecem dentro do vídeo em que você agiu, a 24 px do canto superior esquerdo da imagem; sem vídeo, ou com a imagem pequena, ficam a 40 px do canto da janela (false = sempre a 40 px do canto da janela, como até a v0.36)
     legendasEmTelaCheiaNativa: true, // na tela cheia nativa só com a imagem (sem os controles), as legendas que o próprio site desenha por cima do vídeo (YouTube, video.js, Plyr, JW Player, Shaka) continuam visíveis; antes da v0.18 elas sumiam junto com os controles (false = somem, como na v0.17)
     espacoPausa: true, // modo normal: o espaço também reproduz/pausa (e, segurado, dobra a velocidade), como o K, só com um vídeo grande na tela e sem o foco num botão, link, campo de texto ou outro controle (onde o espaço é do próprio controle); senão, segue para o site e rola a página (false = só o K). No modo alternativo, o espaço já fazia isso
     kTiraMudo: true, // modo normal: quando o K (ou o espaço) dá play, o vídeo sempre começa com som: tira o mudo (pelo botão do próprio player, se houver) e, com o volume em zero, volta a 50%; o aviso fica "Reproduzindo · Som". Pausar não mexe no som. No modo alternativo (X e Reddit) vale o mudo salvo (false = o K não mexe no som, como até a v0.27)
@@ -232,8 +263,8 @@
     progressoDoVAoSegurarK: true, // enquanto K (o espaço no modo alternativo) fica segurado, o progresso do V (no modo escolhido com ⇧V: barra fina ou texto) aparece e some ao soltar; se o V ou o ⇧V já estiver ligado, nada muda
 
     /* ----- Avanço e retrocesso ----- */
-    telaCheiaReduzida: true, // só em tela cheia: ⇧↓ diminui o vídeo um degrau (100% → 90% → 80% … → 20% do tamanho da tela, de 10 em 10%, no centro; "Tamanho: 80%" etc.) e ⇧↑ aumenta um degrau (até "Tamanho: 100%"); no último degrau, só repete o aviso; ao sair da tela cheia, volta ao normal sozinho. Fora da tela cheia, as teclas seguem para o site
-    lembrarTamanho: true, // com telaCheiaReduzida: o tamanho escolhido com ⇧↓ e ⇧↑ fica salvo (um só, para todos os sites e nos dois modos) e o próximo vídeo que entrar em tela cheia já abre nele, com o aviso "Tamanho: 80%" (false = cada tela cheia começa em 100%, como até a v0.26)
+    telaCheiaReduzida: true, // só em tela cheia: ⇧↑ diminui o vídeo um degrau (100% → 90% → 80% … → 20% do tamanho da tela, de 10 em 10%, no centro; "Tamanho: 80%" etc.) e ⇧↓ aumenta um degrau (até "Tamanho: 100%"; desde a v0.37 as duas teclas trocaram de lugar); no último degrau, só repete o aviso; ao sair da tela cheia, volta ao normal sozinho. Fora da tela cheia, as teclas seguem para o site
+    lembrarTamanho: true, // com telaCheiaReduzida: o tamanho escolhido com ⇧↑ e ⇧↓ fica salvo (um só, para todos os sites e nos dois modos) e o próximo vídeo que entrar em tela cheia já abre nele, com o aviso "Tamanho: 80%" (false = cada tela cheia começa em 100%, como até a v0.26)
     girarVideo: true, // só em tela cheia (fora dela, as teclas seguem para o site): Z e X (⇧Z e ⇧X no modo alternativo), ou ⇧← e ⇧→ nos dois modos, giram o vídeo atual 90° para a esquerda e para a direita, dando a volta inteira (desde a v0.29: -90°, 0°, 90° e 180°, de cabeça para baixo); aviso "Rotação: -90°", "Rotação: 0°", "Rotação: 90°" ou "Rotação: 180°"; a imagem girada preenche o player (ou a tela, em tela cheia) até as bordas, sem cortar; um vídeo novo começa normal
     quadroAQuadro: true, // ⇧J e ⇧L voltam e avançam um quadro (pausam o vídeo; segurar repete); para saber o tamanho do quadro, o script observa os primeiros quadros de cada vídeo novo (se não der, usa 30 quadros por segundo)
 
@@ -248,6 +279,14 @@
 
   /* Sites que usam o modo alternativo (vale também para os subdomínios) */
   const SITES_MODO_ALTERNATIVO = ['x.com', 'reddit.com'];
+
+  /*
+   * Sites onde as setas ← e → ficam sempre com o player do site, no modo normal
+   * (desde a v0.37; o MEGA usa as setas no visualizador dele). Vale também para os
+   * subdomínios. Para o script não pegar as setas em mais algum site (ele já
+   * não as pega com o foco num botão, campo ou barra), acrescente o site aqui.
+   */
+  const SITES_COM_SETAS_PROPRIAS = ['mega.nz'];
 
   /* Sites cujo player fica dentro de shadow DOM: os vídeos são procurados lá também */
   const SITES_COM_SHADOW = ['reddit.com'];
@@ -292,7 +331,7 @@
    * que o ⇧M gravava até a v0.9 (chave "lembrar-mudo") fica no armazenamento,
    * mas é ignorada.
    */
-  const lembrarMudoAtivo = MODO_ALT;
+  let lembrarMudoAtivo = MODO_ALT; /* ⇧M liga e desliga (desde a v0.37); de início, ligado só no modo alternativo */
   const IS_YOUTUBE = noSite(['youtube.com']);
   const IS_MEGA = noSite(['mega.nz']);
   const BUSCAR_SHADOW = noSite(SITES_COM_SHADOW);
@@ -383,6 +422,25 @@
   let mudoMudou = false;
   let mudoSalvo = null;
 
+  /*
+   * ⇧M: lembrar ou não o mudo (desde a v0.37). A escolha fica salva, uma para
+   * cada modo (normal e alternativo), no AdGuard, com cópia no localStorage do
+   * site. Sem nada salvo: ligado no modo alternativo, desligado no normal.
+   */
+  const CHAVE_LEMBRAR_MUDO = 'controle-de-video:lembrar-mudo-' + (MODO_ALT ? 'alt' : 'normal');
+  const CHAVE_GM_LEMBRAR_MUDO = 'lembrar-mudo-' + (MODO_ALT ? 'alt' : 'normal');
+  const lerLembrarMudo = (bruto) => (bruto === '1' ? true : bruto === '0' ? false : MODO_ALT);
+  let lembrarMudoMudou = false; /* true depois do ⇧M: a leitura atrasada não sobrescreve */
+
+  function alternarLembrarMudo (media) {
+    lembrarMudoAtivo = !lembrarMudoAtivo;
+    lembrarMudoMudou = true;
+    gravarSalvo(CHAVE_GM_LEMBRAR_MUDO, CHAVE_LEMBRAR_MUDO, lembrarMudoAtivo ? '1' : '0');
+    if (lembrarMudoAtivo) salvarMudo(isSilent(media)); /* ao ligar, o mudo do vídeo atual já fica guardado */
+    showTip('Lembrar Mudo: ' + (lembrarMudoAtivo ? 'Sim' : 'Não'));
+    log('lembrar o mudo:', lembrarMudoAtivo);
+  }
+
   function salvarMudo (mudo) {
     if (!lembrarMudoAtivo) return;
     mudoSalvo = mudo;
@@ -421,19 +479,19 @@
   }
 
   /*
-   * Tamanho da tela cheia (⇧↓ e ⇧↑), salvo desde a v0.27: um só para todos os
+   * Tamanho da tela cheia (⇧↑ e ⇧↓), salvo desde a v0.27: um só para todos os
    * sites e nos dois modos (chave sem o site no AdGuard; a cópia no
    * localStorage é do site da aba). 1 = tamanho normal (nada a fazer).
    * É lido de novo a cada entrada na tela cheia, para valer também o tamanho
    * escolhido em outra aba ou em outro site depois que esta página abriu.
    */
-  const TAMANHOS = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]; /* degraus do ⇧↓ (do maior para o menor), de 10 em 10% desde a v0.32 (antes, de 20 em 20%); o mínimo continua 20% */
+  const TAMANHOS = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]; /* degraus do ⇧↑ (do maior para o menor), de 10 em 10% desde a v0.32 (antes, de 20 em 20%); o mínimo continua 20% */
   const CHAVE_TAMANHO = 'controle-de-video:tamanho-tela-cheia';
   const CHAVE_GM_TAMANHO = 'tamanho-tela-cheia';
   const LEMBRAR_TAMANHO = OPCOES.telaCheiaReduzida && OPCOES.lembrarTamanho;
   const lerTamanho = (bruto) => { const n = parseFloat(bruto); return TAMANHOS.includes(n) ? n : 1; };
   let tamanhoSalvo = 1;
-  let trocasDoTamanho = 0; /* conta os ⇧↓ e ⇧↑: uma resposta lenta do AdGuard, pedida antes, não desfaz a troca */
+  let trocasDoTamanho = 0; /* conta os ⇧↑ e ⇧↓: uma resposta lenta do AdGuard, pedida antes, não desfaz a troca */
 
   function lerTamanhoSalvo () {
     if (!LEMBRAR_TAMANHO) return;
@@ -475,8 +533,11 @@
         if (Math.abs(antes - velocidadeSalva) > 0.01) reaplicarSalvos(antes, undefined);
       }));
     }
-    /* O mudo salvo */
+    /* Lembrar o mudo (⇧M) e o mudo salvo */
     {
+      lembrarMudoAtivo = lerLembrarMudo(lerSalvo(CHAVE_GM_LEMBRAR_MUDO, CHAVE_LEMBRAR_MUDO, (valor) => {
+        if (!lembrarMudoMudou) lembrarMudoAtivo = lerLembrarMudo(valor);
+      }));
       mudoSalvo = lerMudo(lerSalvo(CHAVE_GM_MUDO, CHAVE_MUDO, (valor) => {
         if (mudoMudou) return;
         const antes = mudoSalvo;
@@ -538,7 +599,7 @@
   }
 
   /*
-   * Tela cheia para o tamanho (⇧↓ e ⇧↑) e o giro (Z e X): a tela cheia deste
+   * Tela cheia para o tamanho (⇧↑ e ⇧↓) e o giro (Z e X): a tela cheia deste
    * documento ou, dentro de um quadro (iframe) que a página principal pôs em
    * tela cheia (document.fullscreenElement fica vazio), o quadro que ocupa a
    * tela inteira (veja quadroEmTelaCheia). Desde a v0.33; antes, players
@@ -783,8 +844,18 @@
   const fatorAviso = () => (OPCOES.avisoMaiorEmTelaGrande && window.innerWidth >= LARGURA_GRANDE ? 1.5 : ESCALA_AVISO);
   /* f = 1: 40px de altura (48px com a moldura de 4px); f = 1,5: 60px (72px com a moldura) */
   const DISTANCIA_DO_CANTO = 40; /* px do topo e da esquerda da janela até a moldura, em todos os avisos (também em tela grande) */
-  const estiloAviso = (f, distancia, direita) => 'all:initial;position:fixed;top:' + distancia + 'px;' + (direita ? 'right:' : 'left:') + distancia + 'px;margin:' + 4 * f + 'px;' +
-    'z-index:2147483647;display:flex;align-items:center;gap:16px;box-sizing:border-box;height:' + 40 * f + 'px;max-width:calc(90vw - ' + 8 * f + 'px);' +
+  /*
+   * Avisos dentro do vídeo (desde a v0.37): px do topo e da esquerda da imagem
+   * do vídeo até a moldura. 24 px: perto o bastante do canto para parecer
+   * parte do vídeo e longe o bastante para a moldura (4 px) e o título que
+   * muitos players põem no topo não se encostarem. Vale também em tela grande.
+   */
+  const DISTANCIA_DO_VIDEO = 24;
+  const LARGURA_MINIMA_NO_VIDEO = 360; /* a imagem visível precisa ter pelo menos isto de largura (× fator do aviso) e a altura abaixo; senão, o aviso fica no canto da janela */
+  const ALTURA_MINIMA_NO_VIDEO = 120;
+  /* topo e larguraMax (opcionais): o aviso dentro do vídeo; sem eles, a distância do canto vale para o topo e para o lado */
+  const estiloAviso = (f, distancia, direita, topo, larguraMax) => 'all:initial;position:fixed;top:' + (topo === undefined ? distancia : topo) + 'px;' + (direita ? 'right:' : 'left:') + distancia + 'px;margin:' + 4 * f + 'px;' +
+    'z-index:2147483647;display:flex;align-items:center;gap:16px;box-sizing:border-box;height:' + 40 * f + 'px;max-width:' + (larguraMax ? larguraMax + 'px' : 'calc(90vw - ' + 8 * f + 'px)') + ';' +
     'padding:' + 7 * f + 'px ' + 14 * f + 'px ' + 9 * f + 'px;border-radius:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' +
     'font:600 ' + 14 * f + 'px/' + 24 * f + 'px ui-monospace,Menlo,monospace;pointer-events:none;';
   /* Moldura em degraus: quatro sombras sem desfoque, uma de cada lado, deixam os cantos recortados */
@@ -1248,7 +1319,33 @@
    * só as letras com um contorno na cor do fundo, no canto superior direito.
    * Devolve o desenho feito, para a próxima troca de texto.
    */
-  function pintarCaixa (el, cv, leg, text, anterior, soLetras) {
+  /*
+   * Onde o aviso fica dentro do vídeo: o canto superior esquerdo da imagem
+   * visível (a parte na tela, sem as faixas pretas), mais DISTANCIA_DO_VIDEO.
+   * Devolve null (o aviso fica no canto da janela) sem vídeo, com a opção
+   * desligada ou com a imagem visível pequena demais.
+   */
+  function posicaoNoVideo (media, f) {
+    if (!OPCOES.avisoNoVideo || !media || !media.isConnected) return null;
+    try {
+      let r = media.getBoundingClientRect();
+      let girado = false;
+      try { girado = getComputedStyle(media).transform !== 'none'; } catch (err) { /* sem estilo */ }
+      if (!girado) r = retanguloDaImagem(media); /* girado ou reduzido por transform: vale a caixa já transformada */
+      const esq = Math.max(r.left, 0);
+      const topo = Math.max(r.top, 0);
+      const dir = Math.min(r.left + r.width, window.innerWidth);
+      const baixo = Math.min(r.top + r.height, window.innerHeight);
+      const w = dir - esq;
+      const h = baixo - topo;
+      if (!(w >= LARGURA_MINIMA_NO_VIDEO * f && h >= ALTURA_MINIMA_NO_VIDEO * f)) return null;
+      return { esquerda: Math.round(esq + DISTANCIA_DO_VIDEO), topo: Math.round(topo + DISTANCIA_DO_VIDEO), larguraMax: Math.floor(w - DISTANCIA_DO_VIDEO - 8 * f - 8) };
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function pintarCaixa (el, cv, leg, text, anterior, soLetras, ancora) {
     /* Em tela cheia do player do site, a caixa precisa estar dentro do elemento em tela cheia */
     const fs = fullscreenElement();
     const midiaEmTelaCheia = Boolean(fs) && (fs.tagName === 'VIDEO' || fs.tagName === 'IFRAME');
@@ -1260,7 +1357,8 @@
     el.removeAttribute('aria-live');
     const f = fatorAviso();
     /* Só as letras: o mesmo lugar e o mesmo espaço interno, mas sem fundo e sem moldura */
-    definirEstilo(el, estiloAviso(f, DISTANCIA_DO_CANTO, soLetras) + 'color:' + cores.texto + ';' +
+    const noVideo = soLetras ? null : posicaoNoVideo(ancora, f);
+    definirEstilo(el, (noVideo ? estiloAviso(f, noVideo.esquerda, false, noVideo.topo, noVideo.larguraMax) : estiloAviso(f, DISTANCIA_DO_CANTO, soLetras)) + 'color:' + cores.texto + ';' +
       (soLetras ? 'background:transparent;box-shadow:none;' : 'background:' + cores.fundo + ';' + moldura(ERRO_DESENHADO[text] ? cores.erro : cores.moldura, 4 * f)) + (!fs && paginaInvertida() ? 'filter:hue-rotate(180deg) invert(1);' : ''));
     let desenho = desenharEm(cv, textoDesenhado(text), cores.texto, anterior, soLetras ? cores.fundo : '');
     if (!desenho) {
@@ -1283,7 +1381,8 @@
     return desenho;
   }
 
-  function showTip (text, fixo) {
+  /* media (opcional): o vídeo em que o aviso aparece; sem ele, o do último atalho (lastMedia) */
+  function showTip (text, fixo, media) {
     if (!aviso) {
       aviso = document.createElement('div');
       aviso.id = 'controle-de-video-aviso';
@@ -1293,7 +1392,7 @@
       legenda = document.createElement('span');
       aviso.append(quadro, legenda);
     }
-    desenhado = pintarCaixa(aviso, quadro, legenda, text, desenhado, false);
+    desenhado = pintarCaixa(aviso, quadro, legenda, text, desenhado, false, media || lastMedia);
     textoAviso = text;
 
     clearTimeout(timerAviso);
@@ -2591,7 +2690,7 @@
   function aoTrocarTelaCheiaGirado () {
     /*
      * Saiu da tela cheia: o giro só é feito nela (Z e X não agem fora), então o
-     * vídeo volta ao normal, como o tamanho do ⇧↓.
+     * vídeo volta ao normal, como o tamanho do ⇧↑.
      */
     if (!telaCheiaAtual()) {
       for (const [v] of rotacoes) zerarRotacao(v);
@@ -2686,8 +2785,8 @@
   /* ------------------------------------------------------------ tela cheia com 90% a 20% */
 
   /*
-   * ⇧↓ (só em tela cheia) diminui a imagem do vídeo um degrau de 10%: 90%, 80%…
-   * até 20% do tamanho da tela, sempre no centro; ⇧↑ aumenta um degrau, até o
+   * ⇧↑ (só em tela cheia) diminui a imagem do vídeo um degrau de 10%: 90%, 80%…
+   * até 20% do tamanho da tela, sempre no centro; ⇧↓ aumenta um degrau, até o
    * tamanho normal. É como dar dois passos para trás no
    * cinema: a tela é a mesma, mas a imagem inteira cabe no olhar. Na prática,
    * o script usa as propriedades scale e translate do CSS, que são separadas
@@ -2875,7 +2974,7 @@
     if (!reduzidos.size) ouvirReducao(false);
   }
 
-  /* direcao: 1 = ⇧↓ (um degrau menor), -1 = ⇧↑ (um degrau maior). No último degrau, só repete o aviso */
+  /* direcao: 1 = ⇧↑ (um degrau menor), -1 = ⇧↓ (um degrau maior). No último degrau, só repete o aviso */
   function tamanhoNaTelaCheia (media, direcao) {
     const atual = reduzidos.has(media) ? reduzidos.get(media).fator : 1;
     const indice = Math.max(0, Math.min(TAMANHOS.length - 1, TAMANHOS.indexOf(atual) + direcao));
@@ -2919,7 +3018,7 @@
    * pelo botão do site ou por duplo clique), ele já abre no tamanho
    * escolhido da última vez, com o aviso. Vale também para um vídeo novo que
    * começa a tocar dentro da tela cheia. Se o vídeo já estiver num tamanho
-   * escolhido com ⇧↓ ou ⇧↑ nesta tela cheia, nada muda. Se o AdGuard
+   * escolhido com ⇧↑ ou ⇧↓ nesta tela cheia, nada muda. Se o AdGuard
    * responder depois com outro tamanho (mudado em outra aba), o tamanho posto
    * sozinho é trocado pelo novo. Só age com um vídeo dentro da tela
    * cheia (não num player embutido de outro site: o script de dentro dele
@@ -2927,7 +3026,7 @@
    */
   function aplicarTamanhoSalvo () {
     if (!LEMBRAR_TAMANHO || !enabled) return;
-    const fs = telaCheiaAtual();
+    const fs = fullscreenElement(); /* só tela cheia de verdade: o quadro "inferido" (telaCheiaAtual) não recebe o tamanho sozinho, desde a v0.36 */
     if (!fs) return;
     const media = getMedia();
     if (!media || !(fs === media || fs.contains(media))) return;
@@ -2941,7 +3040,7 @@
   }
 
   function aoEntrarTelaCheiaTamanho () {
-    if (!telaCheiaAtual() || !enabled) return;
+    if (!fullscreenElement() || !enabled) return;
     if (!salvosLidos) carregarSalvos(); /* dentro de iframes, as escolhas só são lidas agora */
     else lerTamanhoSalvo();
     /* Um quadro depois: o site termina de montar o player na tela cheia */
@@ -2952,9 +3051,7 @@
     document.addEventListener('fullscreenchange', aoEntrarTelaCheiaTamanho);
     document.addEventListener('webkitfullscreenchange', aoEntrarTelaCheiaTamanho);
     /* Vídeo novo dentro da tela cheia: só confere quando há tela cheia (sem custo fora dela) */
-    document.addEventListener('playing', () => { if (telaCheiaAtual()) aplicarTamanhoSalvo(); }, true);
-    /* Em quadro (iframe), a tela cheia posta pela página principal só aparece como mudança de tamanho */
-    if (EM_IFRAME) window.addEventListener('resize', aoEntrarTelaCheiaTamanho, { passive: true });
+    document.addEventListener('playing', () => { if (fullscreenElement()) aplicarTamanhoSalvo(); }, true);
   }
 
   /* ------------------------------------------------------------ teclado */
@@ -2987,6 +3084,16 @@
    * espaço pausa o vídeo e não rola a página.
    */
   if (OPCOES.espacoPausa) PLAIN_NORMAL.Space = { repeat: false, megaAntes: true, naTela: true, soComFocoLivre: true, run: togglePlay };
+  /*
+   * ← e → (modo normal, desde a v0.37): pulam 10 s com as mesmas duas regras do
+   * espaço (vídeo grande na tela e foco livre). No YouTube e em outros players,
+   * o script age antes do site e as teclas deixam de dar o pulo do próprio
+   * site (5 s no YouTube): vale o pulo de 10 s.
+   */
+  if (OPCOES.setasPulam10s && !noSite(SITES_COM_SETAS_PROPRIAS)) {
+    PLAIN_NORMAL.ArrowLeft = { repeat: true, naTela: true, soComFocoLivre: true, run: (m) => seek(m, -SEEK_STEP) };
+    PLAIN_NORMAL.ArrowRight = { repeat: true, naTela: true, soComFocoLivre: true, run: (m) => seek(m, SEEK_STEP) };
+  }
   if (OPCOES.progressoFixo) PLAIN_NORMAL.v = { repeat: false, run: (m) => alternarProgressoFixo(m) }; /* V: liga e desliga, no modo escolhido */
   if (OPCOES.girarVideo) {
     /* Só em tela cheia; fora dela, a tecla segue para o site */
@@ -2998,7 +3105,8 @@
   /* Com Shift, pela posição física da tecla (funciona em qualquer layout de teclado) */
   const SHIFT_NORMAL = {
     KeyV: { repeat: false, run: alternarModoProgresso }, /* ⇧V: alterna entre texto e barra */
-    KeyF: { repeat: false, run: escolherModoTelaCheia }
+    KeyF: { repeat: false, run: escolherModoTelaCheia },
+    KeyM: { repeat: false, run: alternarLembrarMudo } /* ⇧M: lembrar ou não o mudo (desde a v0.37) */
   };
   if (!OPCOES.progressoFixo) delete SHIFT_NORMAL.KeyV;
   if (OPCOES.girarVideo) {
@@ -3008,8 +3116,8 @@
   }
   if (OPCOES.telaCheiaReduzida) {
     /* Só em tela cheia; fora dela, a tecla segue para o site */
-    SHIFT_NORMAL.ArrowDown = { repeat: false, soEmTelaCheia: true, run: (m) => tamanhoNaTelaCheia(m, 1) };
-    SHIFT_NORMAL.ArrowUp = { repeat: false, soEmTelaCheia: true, run: (m) => tamanhoNaTelaCheia(m, -1) };
+    SHIFT_NORMAL.ArrowUp = { repeat: false, soEmTelaCheia: true, run: (m) => tamanhoNaTelaCheia(m, 1) }; /* desde a v0.37, ⇧↑ diminui e ⇧↓ aumenta (antes, o contrário) */
+    SHIFT_NORMAL.ArrowDown = { repeat: false, soEmTelaCheia: true, run: (m) => tamanhoNaTelaCheia(m, -1) };
   }
   if (OPCOES.quadroAQuadro) {
     SHIFT_NORMAL.KeyJ = { repeat: true, run: (m) => passoDeQuadro(m, -1) };
@@ -3023,6 +3131,7 @@
     Comma: PLAIN_KEYS.a,
     Period: PLAIN_KEYS.d
   };
+  SHIFT_ALT.KeyM = { repeat: false, naTela: true, run: alternarLembrarMudo };
   if (OPCOES.progressoFixo) SHIFT_ALT.KeyV = { repeat: false, naTela: true, run: alternarModoProgresso };
   if (OPCOES.girarVideo) {
     SHIFT_ALT.KeyZ = PLAIN_NORMAL.z;
@@ -3246,9 +3355,9 @@
       /* Com o K segurado neste vídeo, o aviso fica fixo até soltar */
       if (segurando && segurando.ativo && segurando.media === v) {
         segurando.aviso = texto;
-        showTip(texto, true);
+        showTip(texto, true, v);
       } else {
-        showTip(texto);
+        showTip(texto, false, v);
       }
     }
   }
@@ -3275,7 +3384,7 @@
         log('velocidade salva aplicada (resposta atrasada)', velocidadeSalva, v);
       }
       if (mudoAntes !== undefined && aplicarMudoSalvo(v) === 'mudo') partes.push('Mudo');
-      if (partes.length && (visibleArea(v) > 0 || fullscreenElement() === v || isInPip(v))) showTip(partes.join(' · '));
+      if (partes.length && (visibleArea(v) > 0 || fullscreenElement() === v || isInPip(v))) showTip(partes.join(' · '), false, v);
     }
   }
 
@@ -3332,7 +3441,7 @@
    * Cursor escondido em tela cheia. Como o juiz de linha que se abaixa quando
    * a jogada está parada, para não atrapalhar a visão da torcida: o cursor
    * some assim que um vídeo entra em tela cheia, volta quando você mexe o
-   * mouse e some de novo depois de 1 s parado.
+   * mouse e some de novo depois de 0,5 s parado.
    * Na prática: uma classe no elemento em tela cheia (o menor elemento que
    * cobre a área, para o navegador não rever o estilo da página inteira) e
    * uma regra de CSS com cursor: none. Os ouvintes do mouse só existem
@@ -3341,7 +3450,7 @@
    * iframe e não recebe os movimentos do mouse que acontecem lá dentro).
    */
   const CLASSE_SEM_CURSOR = 'controle-de-video-sem-cursor';
-  const TEMPO_CURSOR = 1000; /* ms parado até o cursor sumir de novo */
+  const TEMPO_CURSOR = 500; /* ms parado até o cursor sumir de novo (tela cheia e em cima do vídeo); 1000 até a v0.36 */
   let cursorTelaCheia = null; /* { el, escondido, ultimoMovimento, timer } */
 
   /* O elemento em tela cheia é um vídeo ou tem um vídeo dentro (também no shadow DOM dele) */
@@ -3420,23 +3529,32 @@
    * cheia, document.fullscreenElement fica vazio. Nesse caso, o quadro que
    * ocupa a tela inteira (janela do tamanho da tela) e tem um vídeo conta como
    * tela cheia, e o cursor é escondido na raiz do quadro.
-   * Desde a v0.34 há uma folga de 60 px na altura: no Safari, em Macs com
-   * entalhe (notch), a tela cheia deixa a página uns 30 a 40 px mais baixa que
-   * a tela (a faixa do entalhe). Uma janela comum maximizada perde bem mais
-   * que isso (barra de menus e barra de abas), então não confunde.
+   * Desde a v0.34 há uma folga na altura: no Safari, em Macs com entalhe
+   * (notch), a tela cheia deixa a página uns 30 a 40 px mais baixa que a tela.
+   * Desde a v0.36 a referência é a maior entre a tela (screen) e a janela do
+   * navegador (outerWidth/outerHeight): o Safari, dentro de quadros, pode
+   * devolver em screen o tamanho do próprio quadro (medido numa janela de
+   * automação do Safari 27), o que fazia qualquer quadro parecer em tela
+   * cheia, com o vídeo ficando reduzido e o cursor escondido fora dela. A
+   * janela do navegador continua maior que o quadro (barra de abas e de
+   * ferramentas) quando não há tela cheia.
    */
   const FOLGA_LARGURA_TELA = 2;
-  const FOLGA_ALTURA_TELA = 60;
+  const FOLGA_ALTURA_TELA = 45;
   function quadroEmTelaCheia () {
     if (!EM_IFRAME) return null;
     const raiz = document.documentElement;
-    if (!raiz || window.innerWidth < screen.width - FOLGA_LARGURA_TELA || window.innerHeight < screen.height - FOLGA_ALTURA_TELA) return null;
+    if (!raiz) return null;
+    const refL = Math.max(screen.width || 0, window.outerWidth || 0);
+    const refA = Math.max(screen.height || 0, window.outerHeight || 0);
+    if (window.innerWidth < refL - FOLGA_LARGURA_TELA || window.innerHeight < refA - FOLGA_ALTURA_TELA) return null;
     return raiz;
   }
 
   function aoTrocarTelaCheiaCursor () {
     const el = fullscreenElement() || quadroEmTelaCheia();
     const deveEsconder = enabled && OPCOES.esconderCursorEmTelaCheia && temVideoNaTelaCheia(el);
+    if (!enabled || deveEsconder) mostrarCursorDoVideo(); /* a tela cheia (ou o script desligado) assume o cursor */
     if (cursorTelaCheia && (!deveEsconder || cursorTelaCheia.el !== el)) pararCursorTelaCheia();
     if (!deveEsconder || cursorTelaCheia) return;
     prepararEstiloCursor(el);
@@ -3445,6 +3563,108 @@
     document.addEventListener('mousedown', aoMexerMouseNaTelaCheia, { capture: true, passive: true });
     esconderCursor(); /* some na hora em que entra na tela cheia */
     log('cursor escondido na tela cheia', el);
+  }
+
+  /*
+   * Cursor em cima de qualquer vídeo, fora da tela cheia (desde a v0.37). Como o
+   * cursor da tela cheia, mas sem precisar de tela cheia: depois de TEMPO_CURSOR
+   * parado, se o mouse está em cima de um vídeo (e dos controles do site em
+   * volta dele), o cursor some; mexer o mouse traz o cursor de volta.
+   * O custo é quase nulo: cada movimento só anota a posição e a hora (e arma um
+   * temporizador, se não houver um); a busca do vídeo acontece uma vez, quando
+   * o mouse para. O "player" é a caixa que cobre o vídeo e os controles do
+   * site: o primeiro elemento acima do ponto que contém um vídeo e não é mais
+   * que 1,6 vez maior que ele. A classe vai nessa caixa (não na página
+   * inteira), e a regra de CSS é a mesma do cursor da tela cheia. Prévias
+   * pequenas (ignorarVideosPequenos) não contam. Em tela cheia, quem esconde é
+   * o cursor da tela cheia. Num player embutido (iframe), o script de dentro
+   * dele faz o mesmo com os movimentos que o iframe recebe.
+   */
+  const cursorVideo = { el: null, x: 0, y: 0, ultimo: 0, timer: 0 };
+  const RAZAO_DO_PLAYER = 1.6;
+
+  /* O elemento no ponto, entrando nos shadow DOM abertos */
+  function elementoNoPonto (x, y) {
+    let el = document.elementFromPoint(x, y);
+    for (let i = 0; el && el.shadowRoot && i < 10; i++) {
+      const dentro = el.shadowRoot.elementFromPoint(x, y);
+      if (!dentro || dentro === el) break;
+      el = dentro;
+    }
+    return el;
+  }
+
+  function paiDoElemento (el) {
+    if (el.parentElement) return el.parentElement;
+    const raiz = el.getRootNode && el.getRootNode();
+    return raiz && raiz.host ? raiz.host : null;
+  }
+
+  function videoDentroDe (el) {
+    if (el.tagName === 'VIDEO') return el;
+    try {
+      return el.querySelector('video') || (el.shadowRoot && el.shadowRoot.querySelector('video')) || null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  /* O player sob o ponto ({ el, v }) ou null: sobe até 10 níveis a partir do elemento no ponto */
+  function playerNoPonto (x, y) {
+    let el = elementoNoPonto(x, y);
+    for (let i = 0; el && i < 10; i++, el = paiDoElemento(el)) {
+      if (el === document.documentElement || el === document.body) return null;
+      const v = videoDentroDe(el);
+      if (!v) continue;
+      const rv = v.getBoundingClientRect();
+      if (x < rv.left || x >= rv.right || y < rv.top || y >= rv.bottom) continue;
+      const re = el.getBoundingClientRect();
+      if (re.width * re.height <= rv.width * rv.height * RAZAO_DO_PLAYER + 1) return { el, v };
+    }
+    return null;
+  }
+
+  function mostrarCursorDoVideo () {
+    const c = cursorVideo;
+    if (!c.el) return;
+    c.el.classList.remove(CLASSE_SEM_CURSOR);
+    c.el = null;
+  }
+
+  function esconderCursorDoVideo () {
+    const c = cursorVideo;
+    c.timer = 0;
+    if (!enabled || cursorTelaCheia || c.el) return;
+    const parado = Date.now() - c.ultimo;
+    if (parado < TEMPO_CURSOR) {
+      c.timer = setTimeout(esconderCursorDoVideo, TEMPO_CURSOR - parado);
+      return;
+    }
+    const p = playerNoPonto(c.x, c.y);
+    if (!p || videoPequeno(p.v)) return;
+    prepararEstiloCursor(p.el);
+    /* Player dentro de shadow DOM: a regra da página não chega lá; ela vai também na raiz dele */
+    const raiz = p.el.getRootNode && p.el.getRootNode();
+    if (raiz && raiz !== document && raiz.host) usarEstilo('cursor', '.' + CLASSE_SEM_CURSOR + ', .' + CLASSE_SEM_CURSOR + ' * { cursor: none !important; }', raiz);
+    c.el = p.el;
+    p.el.classList.add(CLASSE_SEM_CURSOR);
+    log('cursor escondido em cima do vídeo', p.v);
+  }
+
+  function aoMexerMouseSobreVideo (event) {
+    const c = cursorVideo;
+    /* Alguns navegadores mandam um "movimento" sem sair do lugar quando a página muda: não conta */
+    if (event.type === 'mousemove' && event.movementX === 0 && event.movementY === 0) return;
+    c.x = event.clientX;
+    c.y = event.clientY;
+    c.ultimo = Date.now();
+    if (c.el) mostrarCursorDoVideo();
+    if (!c.timer && enabled) c.timer = setTimeout(esconderCursorDoVideo, TEMPO_CURSOR);
+  }
+
+  if (OPCOES.esconderCursorSobreVideo) {
+    document.addEventListener('mousemove', aoMexerMouseSobreVideo, { capture: true, passive: true });
+    document.addEventListener('mousedown', aoMexerMouseSobreVideo, { capture: true, passive: true });
   }
 
   if (OPCOES.esconderCursorEmTelaCheia) {

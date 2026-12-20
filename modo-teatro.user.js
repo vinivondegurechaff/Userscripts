@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Modo Teatro
 // @namespace    modo-teatro
-// @version      0.28
-// @description  Escurece a página em volta do vídeo que está tocando, como a extensão Turn Off the Lights, e põe o vídeo no meio da janela. ; (ponto e vírgula) apaga as luzes com o vídeo centralizado, com 90% do tamanho da tela cheia, e acende de novo (o vídeo sempre toca ao apagar, com som); ⇧; (o caractere :) alterna o fundo entre o preto e o modo ambiente, com as cores do vídeo em tempo real (com o vídeo centralizado, ⇧↑ e ⇧↓ aumentam e diminuem de 10% em 10%, de 10% a 100%, e ⇧← e ⇧→ giram o vídeo 90°); Esc também acende (com o vídeo no miniplayer, o Esc fica com o site, que fecha o miniplayer). Com o vídeo fora da tela ou no miniplayer, as luzes acendem até ele voltar. Três modos, que o ⇧; alterna (e ficam lembrados, os mesmos em todos os sites): comum (luzes apagadas com o vídeo no lugar), centralizado (vídeo no meio, fundo preto) e ambiente (no meio, com as cores do vídeo); os avisos são ícones. Quando o vídeo termina, o Modo Teatro entra em pausa: as luzes acendem e o vídeo volta ao lugar; o próximo vídeo que tocar apaga de novo. Pausar o vídeo não muda nada: as luzes continuam apagadas. O cursor some só em cima do vídeo. A escolha das luzes (;) fica lembrada em cada site; o fundo (preto ou ambiente) fica lembrado, o mesmo em todos os sites. Em tela cheia, ; e ⇧; não agem e mostram um aviso. Funciona também nos players embutidos de outros sites (iframes).
+// @version      0.29
+// @description  Escurece a página em volta do vídeo que está tocando, como a extensão Turn Off the Lights, e põe o vídeo no meio da janela. ; (ponto e vírgula) apaga as luzes com o vídeo centralizado, com 90% do tamanho da tela cheia, e acende de novo (o vídeo sempre toca ao apagar, com som); ⇧; (o caractere :) alterna o fundo entre o preto e o modo ambiente, com as cores do vídeo em tempo real (com o vídeo centralizado, ⇧↓ e ⇧↑ aumentam e diminuem de 10% em 10%, de 10% a 100%, e ⇧← e ⇧→ giram o vídeo 90°); Esc também acende (com o vídeo no miniplayer, o Esc fica com o site, que fecha o miniplayer). Com o vídeo fora da tela ou no miniplayer, as luzes acendem até ele voltar. Três modos, que o ⇧; alterna (e ficam lembrados, os mesmos em todos os sites): comum (luzes apagadas com o vídeo no lugar), centralizado (vídeo no meio, fundo preto) e ambiente (no meio, com as cores do vídeo); os avisos são ícones. Quando o vídeo termina, o Modo Teatro entra em pausa: as luzes acendem e o vídeo volta ao lugar; o próximo vídeo que tocar apaga de novo. Pausar o vídeo não muda nada: as luzes continuam apagadas. Com as luzes apagadas, o cursor some depois de 0,5 s parado fora do vídeo (em cima do vídeo, quem esconde o cursor é o Controle de Vídeo), os controles do player somem junto, e o vídeo fica sem cantos arredondados. A escolha das luzes (;) fica lembrada em cada site; o fundo (preto ou ambiente) fica lembrado, o mesmo em todos os sites. Em tela cheia, ; e ⇧; não agem e mostram um aviso. Funciona também nos players embutidos de outros sites (iframes).
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        *://*/*
 // @run-at       document-start
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Modo Teatro, versão 0.28 (até a 0.1 se chamava Apagar as Luzes)
+ * Modo Teatro, versão 0.29 (até a 0.1 se chamava Apagar as Luzes)
  * Inspirado na extensão Turn Off the Lights (só a parte de apagar as luzes).
  *
  * Atalho:
@@ -49,8 +49,9 @@
  *        escolhido fica lembrado, o mesmo em todos os sites.
  *        (Até a v0.16, o ; apagava sem centralizar e o ⇧; ligava e desligava
  *        o centro; com a opção centralizarSempre desligada, volta a ser assim.)
- *   ⇧↑ ⇧↓ com o vídeo centralizado, aumentam e diminuem o tamanho de 10% em
- *        10% (de 10% a 100%; até a v0.18, no máximo 90%); o tamanho fica lembrado, o mesmo em todos os sites.
+ *   ⇧↓ ⇧↑ com o vídeo centralizado, aumentam e diminuem o tamanho de 10% em
+ *        10% (de 10% a 100%; até a v0.18, no máximo 90%; desde a v0.29 o ⇧↓
+ *        aumenta e o ⇧↑ diminui, antes era o contrário); o tamanho fica lembrado, o mesmo em todos os sites.
  *        Desde a v0.18, ele é conferido de novo a cada vez que o vídeo vai
  *        para o meio e ao voltar para a aba: um tamanho trocado em outra aba
  *        ou em outro site vale também nas abas que já estavam abertas.
@@ -182,12 +183,22 @@
  * vídeo na página, aparece "Nenhum Vídeo Encontrado" (e o ; segue para o site).
  * Em tela cheia, ; e ⇧; mostram "Modo Teatro Indisponível em Tela Cheia".
  *
- * Cursor: com as luzes apagadas, o cursor do mouse some quando fica 0,5 s
- * parado em cima do vídeo e volta ao mexer o mouse; no resto da página, fica
- * normal. Com a opção mostrarCursorAoMexer desligada, em cima do vídeo o
- * cursor some na hora (0 s) e não volta ao mexer o mouse. Junto com o
- * cursor, somem os controles do player (barra do YouTube, do X, controles
- * nativos do navegador); voltam com ele ao mexer o mouse. As legendas ficam.
+ * Cursor (desde a v0.29): com as luzes apagadas, o cursor do mouse some quando
+ * fica 0,5 s parado FORA do vídeo (em cima da escuridão, na página inteira) e
+ * volta ao mexer o mouse (opção esconderCursorFora). Em cima do vídeo, o
+ * Modo Teatro não esconde mais o cursor: quem faz isso, em qualquer vídeo e
+ * com ou sem luzes apagadas, é o Controle de Vídeo (opção
+ * esconderCursorSobreVideo, também com 0,5 s). As opções esconderCursor e
+ * mostrarCursorAoMexer, que faziam isso aqui, saíram. Os controles do player
+ * (barra do YouTube, do X, controles nativos do navegador) continuam sumindo
+ * quando o mouse fica 0,5 s parado em cima do vídeo e voltam ao mexer o
+ * mouse (opção esconderControles); as legendas ficam.
+ *
+ * Cantos retos (desde a v0.29, opção cantosRetos): com as luzes apagadas, o
+ * vídeo (e a caixa do player de mesmo tamanho que tem cantos arredondados, como
+ * no YouTube) fica com os cantos retos, e o recorte da escuridão acompanha.
+ * Ao acender, os cantos voltam ao que o site definiu. É "se possível": um
+ * site que arredonda por outro meio (uma máscara, por exemplo) não muda.
  *
  * Players embutidos (iframes): em sites como o animepahe e o miruro, o vídeo
  * fica num quadro de outro site. O script roda também dentro desses quadros e
@@ -207,8 +218,9 @@
  * sistema ou o Modo Escuro mudam. A escuridão são quatro painéis de cor
  * sólida em volta do vídeo, que só deslizam ao rolar a página (o navegador
  * não precisa repintá-los) e não recebem cliques: dá para usar a página
- * normalmente. Esconder e mostrar o cursor mexe só no player, e não na página
- * inteira. Ao abrir uma página, só o localStorage do site é lido; a reserva
+ * normalmente. Esconder os controles mexe só no player; esconder o cursor fora
+ * do vídeo põe uma classe no <html> (uma vez quando o mouse para e outra quando
+ * mexe, só com as luzes apagadas). Ao abrir uma página, só o localStorage do site é lido; a reserva
  * do AdGuard e o modo guardado nele só são consultados quando algum vídeo
  * começa a tocar ou você usa o ; ou o ⇧;.
  */
@@ -238,7 +250,7 @@
     centralizarSempre: true,   // só com tresModos desligado: ; apaga as luzes já com o vídeo no meio da janela, com 90% do tamanho da tela cheia, e o ⇧; alterna o fundo (false = como até a v0.16: ; só apaga, ⇧; liga e desliga o centro)
     modoAmbiente: true,        // com centralizarSempre: ⇧; alterna o fundo em volta do vídeo entre o preto e as cores do vídeo em tempo real; o fundo fica lembrado, o mesmo em todos os sites
     centralizarComShift: true, // só com centralizarSempre desligado: ⇧; apaga as luzes e põe o vídeo no meio da janela, com 90% do tamanho da tela cheia
-    tamanhoComShift: true,     // com o vídeo centralizado, ⇧↑ aumenta e ⇧↓ diminui o tamanho, de 10% em 10% (de 10% a 100%, o tamanho inteiro da tela cheia; desde a v0.19, antes até 90%); o tamanho fica lembrado, o mesmo em todos os sites
+    tamanhoComShift: true,     // com o vídeo centralizado, ⇧↓ aumenta e ⇧↑ diminui o tamanho, de 10% em 10% (de 10% a 100%, o tamanho inteiro da tela cheia; desde a v0.19, antes até 90%); o tamanho fica lembrado, o mesmo em todos os sites
     girarComShift: true,       // com o vídeo centralizado, ⇧→ gira o vídeo 90° para a direita e ⇧← para a esquerda (vale até desfazer o centro ou acender)
     lembrarModo: true,         // só com centralizarSempre desligado: o modo (centralizado com ⇧; ou normal) fica lembrado, o mesmo em todos os sites (false = o centro vale só até desfazer ou recarregar)
     bloquearEmTelaCheia: true, // em tela cheia, ; e ⇧; não agem e mostram "Modo Teatro Indisponível em Tela Cheia" (a tecla segue para o site)
@@ -254,9 +266,9 @@
     retomarAoTocar: true,      // com acenderAoTerminar: depois do fim, o próximo vídeo grande que tocar (ou o mesmo, ao repetir) apaga as luzes de novo, se a escolha lembrada estiver ligada (false = as luzes só apagam sozinhas nesta aba depois de um ;)
 
     /* ----- Cursor ----- */
-    esconderCursor: true,      // com as luzes apagadas, o cursor do mouse some quando está em cima do vídeo (no resto da página, fica normal)
-    esconderControles: true,   // os controles do player (barra de progresso, botões) somem e voltam junto com o cursor; as legendas ficam
-    mostrarCursorAoMexer: true, // true = em cima do vídeo, o cursor volta ao mexer o mouse e some depois de 0,5 s parado (TEMPO_CURSOR); false = some na hora (0 s) e não volta ao mexer
+    esconderCursorFora: true,  // com as luzes apagadas, o cursor do mouse some depois de 0,5 s parado fora do vídeo e volta ao mexer o mouse (em cima do vídeo, quem esconde o cursor é o Controle de Vídeo)
+    esconderControles: true,   // os controles do player (barra de progresso, botões) somem depois de 0,5 s com o mouse parado em cima do vídeo e voltam ao mexer o mouse; as legendas ficam
+    cantosRetos: true,         // com as luzes apagadas, o vídeo fica sem cantos arredondados (se o site permitir); ao acender, voltam ao que eram
 
     /* ----- Avisos ----- */
     usarIcones: true,          // avisos de estado e de valor com ícones de pixels, como no Controle de Vídeo (false = todos em texto)
@@ -266,7 +278,7 @@
     diagnostico: false         // true = mostra mensagens no console
   };
 
-  const VERSAO = '0.28';
+  const VERSAO = '0.29';
   const ESCURIDAO = 1;         // 1 = 100% de escuridão (preto total); 0,9 = 90%
   const LARGURA_MINIMA = 160;  // vídeos menores que isso (ícones, enfeites) são ignorados, em px
   const ALTURA_MINIMA = 90;
@@ -283,14 +295,14 @@
   const BRILHO_AMBIENTE = 0.5;       // modo ambiente: força das cores do vídeo sobre o preto (1 = cores cheias; 0,5 = metade)
   const SUAVIDADE_AMBIENTE = 0.2;    // modo ambiente: quanto de cada nova amostra entra nas cores (menor = muda mais devagar e pisca menos)
   const INTERVALO_AMBIENTE = 100;    // modo ambiente: tempo entre as amostras do vídeo, em ms (10 por segundo)
-  /* Tamanho do vídeo centralizado, em relação ao que ele ocuparia em tela cheia. ⇧↑ e ⇧↓ passam pelos degraus. */
+  /* Tamanho do vídeo centralizado, em relação ao que ele ocuparia em tela cheia. ⇧↓ e ⇧↑ passam pelos degraus. */
   const TAMANHOS_CENTRO = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]; /* 100% desde a v0.19 */
   const TAMANHO_CENTRO_PADRAO = 0.9;
   /* Chaves novas na v0.14: o 80% guardado pela v0.13 não vale mais (o padrão voltou a 90%) */
   const CHAVE_TAMANHO_LOCAL = 'modo-teatro:tamanho-do-centro';
   const CHAVE_TAMANHO_GM = 'tamanho-do-centro';
   let tamanhoCentro = tamanhoValido(lerTamanhoLocal()) || TAMANHO_CENTRO_PADRAO;
-  let trocasDoTamanho = 0;           /* conta as trocas com ⇧↑ ⇧↓: uma resposta lenta do AdGuard, pedida antes de uma troca, não a desfaz */
+  let trocasDoTamanho = 0;           /* conta as trocas com ⇧↓ ⇧↑: uma resposta lenta do AdGuard, pedida antes de uma troca, não a desfaz */
   let anguloCentro = 0;              /* giro do vídeo centralizado (⇧← ⇧→): 0, 90, 180 ou 270 graus */
 
   /* Sites onde, ao apagar, a página não rola nem esconde o cabeçalho (vale também para os subdomínios). Exemplo: ['twitch.tv'] */
@@ -909,6 +921,44 @@
     return null;
   }
 
+  /*
+   * Cantos retos (cantosRetos, desde a v0.29): enquanto as luzes estão apagadas,
+   * o vídeo e os elementos em volta dele que têm o mesmo tamanho (a caixa do
+   * player, que no YouTube é quem arredonda) ficam com border-radius: 0. É
+   * pelo estilo do próprio elemento (CSSOM, que a proteção de estilos dos
+   * sites não bloqueia), guardando o valor que ele tinha para devolver ao
+   * acender. Chamado com true ao apagar e ao trocar de vídeo; com false, ao
+   * acender, pausar e entrar em tela cheia.
+   */
+  let cantosTirados = []; /* [{ el, valor, prioridade }] */
+  function cantosRetos (ligar) {
+    for (const c of cantosTirados) {
+      try {
+        if (c.valor) c.el.style.setProperty('border-radius', c.valor, c.prioridade);
+        else c.el.style.removeProperty('border-radius');
+      } catch (err) { /* o elemento saiu da página */ }
+    }
+    cantosTirados = [];
+    if (!ligar || !OPCOES.cantosRetos || !alvo || alvo.nodeType !== 1 || !alvo.isConnected) return;
+    try {
+      const base = alvo.getBoundingClientRect();
+      let node = alvo;
+      for (let i = 0; node && node.nodeType === 1 && i < 8; i++) {
+        const r = node.getBoundingClientRect();
+        if (Math.abs(r.width - base.width) > 2 || Math.abs(r.height - base.height) > 2) break;
+        const raio = getComputedStyle(node).borderRadius;
+        if (raio && !/^0(px)?$/.test(raio.trim())) {
+          cantosTirados.push({ el: node, valor: node.style.getPropertyValue('border-radius'), prioridade: node.style.getPropertyPriority('border-radius') });
+          node.style.setProperty('border-radius', '0px', 'important');
+        }
+        const raiz = node.getRootNode && node.getRootNode();
+        node = node.parentElement || (raiz && raiz.host) || null;
+      }
+    } catch (err) {
+      log('não consegui tirar os cantos arredondados', err);
+    }
+  }
+
   /* Cantos arredondados do player: o do vídeo ou o de um contêiner do mesmo tamanho */
   function raioDoAlvo (el) {
     const base = el.getBoundingClientRect();
@@ -1330,11 +1380,11 @@
     }
   }
 
-  /* ⇧↑ aumenta e ⇧↓ diminui (0 = não é a tecla do tamanho) */
+  /* ⇧↓ aumenta e ⇧↑ diminui (0 = não é a tecla do tamanho); até a v0.28, era o contrário */
   function passoDoTamanho (event, semOutras) {
     if (!OPCOES.tamanhoComShift || !semOutras || !event.shiftKey) return 0;
-    if (event.key === 'ArrowUp') return 1;
-    if (event.key === 'ArrowDown') return -1;
+    if (event.key === 'ArrowDown') return 1;
+    if (event.key === 'ArrowUp') return -1;
     return 0;
   }
 
@@ -2375,7 +2425,7 @@
       escutarPausa(el, true);
     }
     /* O cursor escondido estava no player antigo: volta, e some de novo no novo quando ficar parado */
-    if (alvo !== el && semCursorEm) esconderCursor(false);
+    if (alvo !== el && (semCursorEm || semControlesEm)) esconderCursor(false);
     alvo = el;
     /* Um vídeo novo começou durante a pausa: as luzes voltam, com um encaixe só */
     const voltaDaPausa = pausadoPeloVideo;
@@ -2383,7 +2433,8 @@
     timerPausa = 0;
     pausadoPeloVideo = false;
     areaAoApagar = 0;
-    raioAlvo = raioDoAlvo(el);
+    raioAlvo = OPCOES.cantosRetos ? '0px' : raioDoAlvo(el); /* cantosRetos: o recorte da escuridão também fica reto */
+    if (apagado && !pausadoPelaTelaCheia) cantosRetos(true); /* o vídeo iluminado mudou: tira os cantos do novo (e devolve os do antigo) */
     if (observadorTamanho) observadorTamanho.observe(el);
     if (!pausadoPelaTelaCheia) {
       encaixarNoTopo(true);
@@ -2560,14 +2611,18 @@
   /* ------------------------------------------------------------ cursor */
 
   /*
-   * Uma regra de CSS, criada uma vez, esconde o cursor quando a página tem a
-   * classe CLASSE_SEM_CURSOR. A classe só entra com o mouse em cima do vídeo
-   * (a parte dele que está na tela, medida junto com a camada escura, sem
-   * custo extra a cada movimento). Mexer o mouse tira a classe; um único
-   * temporizador a recoloca depois de TEMPO_CURSOR parado em cima do vídeo.
-   * Dentro de um player embutido, o quadro inteiro conta como o vídeo.
+   * Desde a v0.29: duas regras de CSS, criadas uma vez. Com o mouse parado
+   * TEMPO_CURSOR fora do vídeo, a página recebe a classe CLASSE_SEM_CURSOR e o
+   * cursor some (em cima do vídeo, quem esconde o cursor é o Controle de
+   * Vídeo). Com o mouse parado em cima do vídeo, o player recebe a classe
+   * CLASSE_SEM_CONTROLES e os controles dele somem. A parte do vídeo que está
+   * na tela é medida junto com a camada escura, sem custo extra a cada
+   * movimento. Mexer o mouse tira as classes; um único temporizador as
+   * recoloca. Dentro de um player embutido, o quadro inteiro conta como o
+   * vídeo (só os controles; o cursor, nesse caso, é do Controle de Vídeo).
    */
   const CLASSE_SEM_CURSOR = 'modo-teatro-sem-cursor';
+  const CLASSE_SEM_CONTROLES = 'modo-teatro-sem-controles';
   let estiloCursor = null;
   let timerCursor = 0;
   let ultimoMovimento = 0;
@@ -2581,7 +2636,8 @@
    * rever o estilo só do player, e não de todos os elementos da página (no
    * YouTube, milhares). Dentro de um player embutido, vai no <html> do quadro.
    */
-  let semCursorEm = null;   /* elemento que está com a classe agora */
+  let semCursorEm = null;     /* a página (<html>), enquanto o cursor está escondido fora do vídeo */
+  let semControlesEm = null;  /* o player, enquanto os controles estão escondidos */
 
   function donoDoCursor () {
     if (EM_IFRAME || !alvo || alvo.tagName === 'IFRAME' || !alvo.isConnected) return document.documentElement;
@@ -2619,12 +2675,12 @@
       videoSemControles.controls = true;
       videoSemControles = null;
     }
-    if (!esconder || !OPCOES.esconderControles || !semCursorEm || !alvo || alvo.tagName === 'IFRAME' || !alvo.isConnected) return;
+    if (!esconder || !OPCOES.esconderControles || !semControlesEm || !alvo || alvo.tagName === 'IFRAME' || !alvo.isConnected) return;
     if (alvo instanceof HTMLMediaElement && alvo.controls) {
       alvo.controls = false;
       videoSemControles = alvo;
     }
-    for (let n = alvo; n && n !== semCursorEm; n = n.parentElement) {
+    for (let n = alvo; n && n !== semControlesEm; n = n.parentElement) {
       const pai = n.parentElement;
       if (!pai) break;
       for (const irmao of pai.children) {
@@ -2649,7 +2705,7 @@
   let folhaCursor = null;
   function cssDoCursor () {
     return '.' + CLASSE_SEM_CURSOR + ', .' + CLASSE_SEM_CURSOR +
-      ' * { cursor: none !important; } .' + CLASSE_SEM_CURSOR + ' .' + CLASSE_CONTROLE +
+      ' * { cursor: none !important; } .' + CLASSE_SEM_CONTROLES + ' .' + CLASSE_CONTROLE +
       ' { opacity: 0 !important; transition: none !important; }';
   }
 
@@ -2687,19 +2743,44 @@
     if (estiloCursor && !estiloCursor.isConnected) document.documentElement.appendChild(estiloCursor);
   }
 
-  function esconderCursor (esconder) {
-    if (esconder) garantirEstiloCursor();
-    /* Só mexe na classe quando o estado muda: a cada movimento do mouse, nada é tocado na página */
-    if (!esconder) {
-      if (semCursorEm) semCursorEm.classList.remove(CLASSE_SEM_CURSOR);
-      semCursorEm = null;
-      esconderControles(false);
+  function soltarCursor () {
+    if (!semCursorEm) return;
+    semCursorEm.classList.remove(CLASSE_SEM_CURSOR);
+    semCursorEm = null;
+  }
+
+  function soltarControles () {
+    if (semControlesEm) semControlesEm.classList.remove(CLASSE_SEM_CONTROLES);
+    semControlesEm = null;
+    esconderControles(false);
+  }
+
+  /*
+   * modo: 'fora' = cursor escondido na página inteira (mouse parado fora do
+   * vídeo); 'video' = controles do player escondidos (mouse parado em cima do
+   * vídeo); false = tudo volta. Só mexe nas classes quando o estado muda: a
+   * cada movimento do mouse, nada é tocado na página.
+   */
+  function esconderCursor (modo) {
+    if (!modo) {
+      soltarCursor();
+      soltarControles();
       return;
     }
-    if (semCursorEm && semCursorEm.isConnected && semCursorEm.classList.contains(CLASSE_SEM_CURSOR)) return;
-    if (semCursorEm) semCursorEm.classList.remove(CLASSE_SEM_CURSOR);
-    semCursorEm = donoDoCursor();
-    semCursorEm.classList.add(CLASSE_SEM_CURSOR);
+    garantirEstiloCursor();
+    if (modo === 'fora') {
+      soltarControles();
+      if (semCursorEm && semCursorEm.isConnected && semCursorEm.classList.contains(CLASSE_SEM_CURSOR)) return;
+      soltarCursor();
+      semCursorEm = document.documentElement;
+      semCursorEm.classList.add(CLASSE_SEM_CURSOR);
+      return;
+    }
+    soltarCursor();
+    if (semControlesEm && semControlesEm.isConnected && semControlesEm.classList.contains(CLASSE_SEM_CONTROLES)) return;
+    soltarControles();
+    semControlesEm = donoDoCursor();
+    semControlesEm.classList.add(CLASSE_SEM_CONTROLES);
     esconderControles(true);
   }
 
@@ -2712,16 +2793,20 @@
     return x >= buraco.l && x < buraco.r && y >= buraco.t && y < buraco.b;
   }
 
-  /* Cursor parado em cima do vídeo some; nos outros casos, fica à vista */
+  /*
+   * Mouse parado há TEMPO_CURSOR: em cima do vídeo, os controles do player
+   * somem; fora do vídeo, o cursor some. Antes disso (ou com o mouse em
+   * movimento), tudo fica à vista.
+   */
   function cursorConformePosicao () {
     if (!cursorLigado) return;
-    if (!mouseNoVideo()) {
-      esconderCursor(false);
+    const parado = posicaoMouse ? Date.now() - ultimoMovimento : TEMPO_CURSOR;
+    if (parado < TEMPO_CURSOR) {
+      if (!timerCursor) timerCursor = setTimeout(conferirCursorParado, TEMPO_CURSOR - parado);
       return;
     }
-    const parado = posicaoMouse ? Date.now() - ultimoMovimento : TEMPO_CURSOR;
-    if (!OPCOES.mostrarCursorAoMexer || parado >= TEMPO_CURSOR) esconderCursor(true);
-    else if (!timerCursor) timerCursor = setTimeout(conferirCursorParado, TEMPO_CURSOR - parado);
+    if (mouseNoVideo()) esconderCursor(OPCOES.esconderControles ? 'video' : false);
+    else esconderCursor(posicaoMouse && OPCOES.esconderCursorFora ? 'fora' : false);
   }
 
   function conferirCursorParado () {
@@ -2730,15 +2815,18 @@
   }
 
   function aoMexerMouse (event) {
+    /* Esconder o cursor ou os controles faz o navegador mandar um "movimento" sem sair do lugar: não conta */
+    if (event.movementX === 0 && event.movementY === 0) return;
     posicaoMouse = [event.clientX, event.clientY];
     ultimoMovimento = Date.now();
-    if (OPCOES.mostrarCursorAoMexer) esconderCursor(false);
+    esconderCursor(false);
     cursorConformePosicao();
   }
 
   function ligarCursor (ligar) {
     sincronizarQuadro();
-    if (!OPCOES.esconderCursor) return;
+    cantosRetos(ligar); /* ligar = luzes apagadas e vídeo no teatro; o resto devolve os cantos */
+    if (!OPCOES.esconderCursorFora && !OPCOES.esconderControles) return;
     if (ligar !== cursorLigado) {
       cursorLigado = ligar;
       const metodo = ligar ? 'addEventListener' : 'removeEventListener';
@@ -3441,7 +3529,7 @@
     /* Esc só conta com as luzes apagadas; nos outros casos fica com o site */
     /* No miniplayer (luzes acesas até o vídeo voltar), o Esc é do site: no YouTube, ele fecha o miniplayer */
     const ehEsc = OPCOES.sairComEsc && apagado && !(foraDaTela && noMiniplayer) && event.key === 'Escape' && !event.shiftKey && semOutras;
-    /* ⇧↑ ⇧↓ (tamanho) e ⇧← ⇧→ (giro): só com o vídeo centralizado e as luzes apagadas; fora disso, a tecla segue para o site */
+    /* ⇧↓ ⇧↑ (tamanho) e ⇧← ⇧→ (giro): só com o vídeo centralizado e as luzes apagadas; fora disso, a tecla segue para o site */
     const passo = passoDoTamanho(event, semOutras);
     const giro = passoDoGiro(event, semOutras);
     const noCentro = apagado && centralizado && !centroEmTelaCheia;
