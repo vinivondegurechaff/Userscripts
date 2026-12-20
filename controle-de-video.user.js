@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Controle de Vídeo
 // @namespace    controle-de-video
-// @version      0.38
-// @description  Atalhos de teclado para velocidade, avanço e retrocesso (de 10 s ou de um quadro), posição, rotação em tela cheia (Z/X ou ⇧←/⇧→), progresso fixo na tela, Picture in Picture, tela cheia nativa, vídeo com 90% a 20% da tela cheia, de 10 em 10% (⇧↑ diminui e ⇧↓ aumenta; o tamanho escolhido fica salvo e vale na próxima tela cheia), espaço (reproduzir/pausar) e ← → (10 s) em todos os sites quando não atrapalham o site, avisos dentro do vídeo, cursor escondido depois de 0,5 s parado em cima de qualquer vídeo, ⇧M (lembrar ou não o mudo) e mudo em vídeos HTML5. No modo normal, a velocidade escolhida fica salva (um valor só, para todos os sites) e vale para os próximos vídeos. Nos sites escolhidos, usa um modo alternativo com os atalhos com Shift (sem Picture in Picture), em que a velocidade muda de 0,25x em 0,25x e não fica salva (cada vídeo começa como o site quiser), e o mudo fica sempre salvo num valor só para todos os sites desse modo. Funciona também nos players embutidos de outros sites (iframes).
+// @version      0.39
+// @description  Atalhos de teclado para velocidade, avanço e retrocesso (de 10 s ou de um quadro), posição, rotação em tela cheia (Z/X ou ⇧←/⇧→), progresso fixo na tela, Picture in Picture, tela cheia nativa, vídeo com 90% a 10% da tela cheia, de 10 em 10% (⇧↑ diminui e ⇧↓ aumenta; o tamanho escolhido fica salvo e vale na próxima tela cheia), espaço (reproduzir/pausar) e ← → (10 s) em todos os sites quando não atrapalham o site, avisos dentro do vídeo, cursor escondido depois de 0,5 s parado em cima de qualquer vídeo, ⇧M (lembrar ou não o mudo), ⇧R (repetir trecho), ⇧C (capturar quadro), ⇧+ e ⇧- (zoom em tela cheia, com arrasto) e mudo em vídeos HTML5. No modo normal, a velocidade escolhida fica salva (um valor só, para todos os sites) e vale para os próximos vídeos. Nos sites escolhidos, usa um modo alternativo com os atalhos com Shift (sem Picture in Picture), em que a velocidade muda de 0,25x em 0,25x e não fica salva (cada vídeo começa como o site quiser), e o mudo fica sempre salvo num valor só para todos os sites desse modo. Funciona também nos players embutidos de outros sites (iframes).
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        *://*/*
 // @grant        GM_getValue
@@ -15,7 +15,7 @@
 // ==/UserScript==
 
 /*
- * Controle de Vídeo, versão 0.38
+ * Controle de Vídeo, versão 0.39
  * Reescrita enxuta, inspirada no h5player (https://github.com/xxxily/h5player).
  *
  * Modo normal (todos os sites, menos os da lista do modo alternativo):
@@ -55,6 +55,11 @@
  *          ligado de início). Ao ligar, o mudo do vídeo atual já fica guardado.
  *          Aviso nos dois sentidos ("Lembrar Mudo: Sim" / "Lembrar Mudo: Não")
  *   P      Picture in Picture
+ *   ⇧R     Repetir trecho (desde a v0.39, nos dois modos): 1º toque marca o
+ *          início, 2º marca o fim e o trecho passa a repetir, 3º desliga
+ *   ⇧C     Capturar o quadro atual como imagem PNG (desde a v0.39, nos dois modos)
+ *   ⇧+ ⇧-  Só em tela cheia: zoom de 125% a 400% e de volta a 100%; com zoom,
+ *          arrastar o vídeo com o mouse mostra outra parte (desde a v0.39, nos dois modos)
  *   V      Mostrar o progresso do vídeo até apertar V de novo, no modo escolhido
  *          com ⇧V: barra fina embaixo do vídeo (padrão, desde a v0.31, como a
  *          dos Shorts do YouTube) ou texto (só quanto falta, "-1:19", no
@@ -70,9 +75,10 @@
  *          (fora da tela cheia, Z, X, ⇧← e ⇧→ seguem para o site; ao sair
  *          da tela cheia, o vídeo volta ao normal)
  *   ⇧↑     Só em tela cheia: diminuir o vídeo um degrau de 10% (100% → 90% →
- *          80% … → 20% do tamanho da tela; antes da v0.32, de 20 em 20%),
+ *          80% … → 10% do tamanho da tela, como no Modo Teatro, desde a v0.39;
+ *          antes, até 20%; antes da v0.32, de 20 em 20%),
  *          sempre no centro (desde a v0.37 é o ⇧↑ que diminui; antes, o ⇧↓)
- *   ⇧↓     Só em tela cheia: aumentar o vídeo um degrau de 10% (20% → 30% →
+ *   ⇧↓     Só em tela cheia: aumentar o vídeo um degrau de 10% (10% → 20% →
  *          40% … → 100%)
  *          (fora da tela cheia, ⇧↓ e ⇧↑ seguem para o site; ao sair da tela
  *          cheia, o vídeo volta ao normal fora dela). Desde a v0.27, o tamanho
@@ -124,8 +130,8 @@
  *          no modo novo. Sem trava depois do G
  *   ⇧Z ou ⇧←  Só em tela cheia: girar o vídeo 90° para a esquerda
  *   ⇧X ou ⇧→  Só em tela cheia: girar o vídeo 90° para a direita
- *   ⇧↑     Só em tela cheia: diminuir o vídeo (100% → 90% → 80% … → 20%, de 10 em 10%), no centro
- *   ⇧↓     Só em tela cheia: aumentar o vídeo (20% → 30% → 40% … → 100%)
+ *   ⇧↑     Só em tela cheia: diminuir o vídeo (100% → 90% → 80% … → 10%, de 10 em 10%), no centro
+ *   ⇧↓     Só em tela cheia: aumentar o vídeo (10% → 20% → 30% … → 100%)
  *
  * Nos dois modos:
  *   ⌘⌃V    Ativar/desativar o script nesta página
@@ -264,10 +270,13 @@
     progressoDoVAoSegurarK: true, // enquanto K (o espaço no modo alternativo) fica segurado, o progresso do V (no modo escolhido com ⇧V: barra fina ou texto) aparece e some ao soltar; se o V ou o ⇧V já estiver ligado, nada muda
 
     /* ----- Avanço e retrocesso ----- */
-    telaCheiaReduzida: true, // só em tela cheia: ⇧↑ diminui o vídeo um degrau (100% → 90% → 80% … → 20% do tamanho da tela, de 10 em 10%, no centro; "Tamanho: 80%" etc.) e ⇧↓ aumenta um degrau (até "Tamanho: 100%"; desde a v0.37 as duas teclas trocaram de lugar); no último degrau, só repete o aviso; ao sair da tela cheia, volta ao normal sozinho. Fora da tela cheia, as teclas seguem para o site
+    telaCheiaReduzida: true, // só em tela cheia: ⇧↑ diminui o vídeo um degrau (100% → 90% → 80% … → 10% do tamanho da tela, de 10 em 10%, no centro, como o Modo Teatro; "Tamanho: 80%" etc.) e ⇧↓ aumenta um degrau (até "Tamanho: 100%"; desde a v0.37 as duas teclas trocaram de lugar); no último degrau, só repete o aviso; ao sair da tela cheia, volta ao normal sozinho. Fora da tela cheia, as teclas seguem para o site
     lembrarTamanho: true, // com telaCheiaReduzida: o tamanho escolhido com ⇧↑ e ⇧↓ fica salvo (um só, para todos os sites e nos dois modos) e o próximo vídeo que entrar em tela cheia já abre nele, com o aviso "Tamanho: 80%" (false = cada tela cheia começa em 100%, como até a v0.26)
     girarVideo: true, // só em tela cheia (fora dela, as teclas seguem para o site): Z e X (⇧Z e ⇧X no modo alternativo), ou ⇧← e ⇧→ nos dois modos, giram o vídeo atual 90° para a esquerda e para a direita, dando a volta inteira (desde a v0.29: -90°, 0°, 90° e 180°, de cabeça para baixo); aviso "Rotação: -90°", "Rotação: 0°", "Rotação: 90°" ou "Rotação: 180°"; a imagem girada preenche o player (ou a tela, em tela cheia) até as bordas, sem cortar; um vídeo novo começa normal
     quadroAQuadro: true, // ⇧J e ⇧L voltam e avançam um quadro (pausam o vídeo; segurar repete); para saber o tamanho do quadro, o script observa os primeiros quadros de cada vídeo novo (se não der, usa 30 quadros por segundo)
+    repetirTrecho: true, // ⇧R (desde a v0.39): 1º toque marca o início do trecho, 2º marca o fim e o vídeo passa a repetir esse trecho, 3º desliga ("Início do Trecho: 1:20", "Repetindo: 1:20 - 1:45"); um vídeo novo desliga
+    capturarQuadro: true, // ⇧C (desde a v0.39): salva o quadro atual como imagem PNG nos downloads, no tamanho original do vídeo ("Quadro Capturado"; vídeos protegidos ou de outro site sem permissão: "Captura Indisponível")
+    zoomEmTelaCheia: true, // ⇧+ e ⇧- (desde a v0.39), só em tela cheia: aproximam (125%, 150%, 200%, 300%, 400%) e afastam o vídeo ("Zoom: 150%"); com zoom, arrastar com o mouse mostra outra parte; volta a 100% ao sair da tela cheia
 
     /* ----- Mudo ----- */
 
@@ -486,7 +495,7 @@
    * É lido de novo a cada entrada na tela cheia, para valer também o tamanho
    * escolhido em outra aba ou em outro site depois que esta página abriu.
    */
-  const TAMANHOS = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]; /* degraus do ⇧↑ (do maior para o menor), de 10 em 10% desde a v0.32 (antes, de 20 em 20%); o mínimo continua 20% */
+  const TAMANHOS = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]; /* desde a v0.39 vai até 10%, como o Modo Teatro;  degraus do ⇧↑ (do maior para o menor), de 10 em 10% desde a v0.32 (antes, de 20 em 20%); o mínimo continua 20% */
   const CHAVE_TAMANHO = 'controle-de-video:tamanho-tela-cheia';
   const CHAVE_GM_TAMANHO = 'tamanho-tela-cheia';
   const LEMBRAR_TAMANHO = OPCOES.telaCheiaReduzida && OPCOES.lembrarTamanho;
@@ -2783,11 +2792,11 @@
     log('rotação', graus, media);
   }
 
-  /* ------------------------------------------------------------ tela cheia com 90% a 20% */
+  /* ------------------------------------------------------------ tela cheia com 90% a 10% */
 
   /*
    * ⇧↑ (só em tela cheia) diminui a imagem do vídeo um degrau de 10%: 90%, 80%…
-   * até 20% do tamanho da tela, sempre no centro; ⇧↓ aumenta um degrau, até o
+   * até 10% do tamanho da tela, sempre no centro; ⇧↓ aumenta um degrau, até o
    * tamanho normal. É como dar dois passos para trás no
    * cinema: a tela é a mesma, mas a imagem inteira cabe no olhar. Na prática,
    * o script usa as propriedades scale e translate do CSS, que são separadas
@@ -2813,7 +2822,7 @@
   }
 
   /*
-   * Escala e deslocamento para a imagem ficar com o tamanho do degrau (90% a 20% da tela), no centro.
+   * Escala e deslocamento para a imagem ficar com o tamanho do degrau (90% a 10% da tela), no centro.
    * Sem giro, a escala parte do tamanho com que a imagem aparece hoje
    * (object-fit: contain mostra a imagem inteira; cover e fill ocupam a caixa
    * toda). Com giro, a imagem girada já encosta nas bordas da tela, e a
@@ -2852,6 +2861,8 @@
         if (!dw || !dh) return null;
         escala = fator * Math.min(SW / dw, SH / dh);
       }
+      const r = reduzidos.get(media);
+      escala *= fatorDoZoom(r); /* zoom (⇧+ ⇧-), desde a v0.39 */
 
       /* Ponto em volta do qual a escala age (transform-origin; de início, o centro da caixa) */
       const tAntes = media.style.getPropertyValue('transform');
@@ -2865,8 +2876,8 @@
 
       const cx = atual.left + atual.width / 2;
       const cy = atual.top + atual.height / 2;
-      const dx = SW / 2 - (ox + escala * (cx - ox));
-      const dy = SH / 2 - (oy + escala * (cy - oy));
+      const dx = SW / 2 - (ox + escala * (cx - ox)) + (r.zx || 0);
+      const dy = SH / 2 - (oy + escala * (cy - oy)) + (r.zy || 0);
       return {
         escala: escala.toFixed(4),
         mover: dx.toFixed(1) + 'px ' + dy.toFixed(1) + 'px'
@@ -2966,6 +2977,7 @@
     const r = reduzidos.get(media);
     if (!r) return;
     reduzidos.delete(media);
+    if (media === zoomMedia) pararZoom();
     media.removeEventListener('resize', aoMudarImagemReduzida);
     observarTamanhoReduzido(media, false);
     media.style.removeProperty('scale');
@@ -2988,28 +3000,41 @@
     log('tamanho na tela cheia', texto, media);
   }
 
-  /* Põe o vídeo no degrau pedido (1 = volta ao normal) */
+  /* Cria (ou devolve) o registro do vídeo, guardando o scale/translate de antes */
+  function criarReducao (media, fator) {
+    let r = reduzidos.get(media);
+    if (r) return r;
+    r = {
+      fator,
+      zi: 0,
+      zx: 0,
+      zy: 0,
+      escala: '',
+      mover: '',
+      escalaAntes: media.style.getPropertyValue('scale'),
+      escalaPrioridadeAntes: media.style.getPropertyPriority('scale'),
+      moverAntes: media.style.getPropertyValue('translate'),
+      moverPrioridadeAntes: media.style.getPropertyPriority('translate')
+    };
+    reduzidos.set(media, r);
+    media.addEventListener('resize', aoMudarImagemReduzida);
+    observarTamanhoReduzido(media, true);
+    vigiarReducao(media, true);
+    ouvirReducao(true);
+    return r;
+  }
+
+  /* Põe o vídeo no degrau pedido (1 = volta ao normal; com zoom, o zoom continua) */
   function definirTamanho (media, fator) {
-    const atual = reduzidos.has(media) ? reduzidos.get(media).fator : 1;
-    if (fator === 1) {
+    const r = reduzidos.get(media);
+    if (fator === 1 && !(r && r.zi)) {
       desfazerReducao(media);
-    } else if (!reduzidos.has(media)) {
-      reduzidos.set(media, {
-        fator,
-        escala: '',
-        mover: '',
-        escalaAntes: media.style.getPropertyValue('scale'),
-        escalaPrioridadeAntes: media.style.getPropertyPriority('scale'),
-        moverAntes: media.style.getPropertyValue('translate'),
-        moverPrioridadeAntes: media.style.getPropertyPriority('translate')
-      });
-      media.addEventListener('resize', aoMudarImagemReduzida);
-      observarTamanhoReduzido(media, true);
-      vigiarReducao(media, true);
-      ouvirReducao(true);
+    } else if (!r) {
+      criarReducao(media, fator);
       aplicarReducao(media);
-    } else if (fator !== atual) {
-      reduzidos.get(media).fator = fator;
+    } else if (fator !== r.fator) {
+      r.fator = fator;
+      limitarZoom(r);
       aplicarReducao(media);
     }
   }
@@ -3053,6 +3078,239 @@
     document.addEventListener('webkitfullscreenchange', aoEntrarTelaCheiaTamanho);
     /* Vídeo novo dentro da tela cheia: só confere quando há tela cheia (sem custo fora dela) */
     document.addEventListener('playing', () => { if (fullscreenElement()) aplicarTamanhoSalvo(); }, true);
+  }
+
+  /* ------------------------------------------------------------ repetir trecho (⇧R), desde a v0.39 */
+
+  /*
+   * ⇧R: como o "bis" de um show, toca de novo o mesmo pedaço. O 1º toque marca
+   * o início (A) no tempo atual; o 2º marca o fim (B) e o vídeo passa a voltar
+   * para A sempre que chega a B; o 3º desliga. Só o vídeo do atalho é ouvido
+   * (timeupdate e ended), e só enquanto o trecho existe. Um vídeo novo (outro
+   * arquivo no mesmo elemento) desliga o trecho.
+   */
+  const TRECHO_MINIMO = 0.5; /* s: trecho menor que isso não vale */
+  let trecho = null; /* { media, inicio, fim } (fim null = só o início marcado) */
+
+  function aoAtualizarTrecho (event) {
+    const t = trecho;
+    if (!t || event.target !== t.media || t.fim === null) return;
+    if (t.media.currentTime >= t.fim) t.media.currentTime = t.inicio;
+  }
+
+  function aoTerminarTrecho (event) {
+    const t = trecho;
+    if (!t || event.target !== t.media || t.fim === null) return;
+    t.media.currentTime = t.inicio;
+    try {
+      const r = t.media.play();
+      if (r && typeof r.catch === 'function') r.catch(() => {});
+    } catch (err) { /* ignora */ }
+  }
+
+  function desligarTrecho () {
+    const t = trecho;
+    if (!t) return;
+    t.media.removeEventListener('timeupdate', aoAtualizarTrecho);
+    t.media.removeEventListener('ended', aoTerminarTrecho);
+    trecho = null;
+    if (textoAviso.startsWith('Início do Trecho') || textoAviso.startsWith('Repetindo')) {
+      clearTimeout(timerAviso);
+      esconderAviso();
+    }
+  }
+
+  function alternarTrecho (media) {
+    const agora = media.currentTime || 0;
+    if (!trecho || trecho.media !== media) {
+      desligarTrecho();
+      trecho = { media, inicio: agora, fim: null };
+      showTip('Início do Trecho: ' + formatarTempo(agora));
+      return;
+    }
+    if (trecho.fim === null) {
+      let a = trecho.inicio;
+      let b = agora;
+      if (b < a) [a, b] = [b, a]; /* marcou o fim antes do início: troca */
+      if (b - a < TRECHO_MINIMO) {
+        showTip('Trecho Curto Demais');
+        return;
+      }
+      trecho.inicio = a;
+      trecho.fim = b;
+      media.addEventListener('timeupdate', aoAtualizarTrecho);
+      media.addEventListener('ended', aoTerminarTrecho);
+      media.currentTime = a;
+      showTip('Repetindo: ' + formatarTempo(a) + ' - ' + formatarTempo(b));
+      return;
+    }
+    desligarTrecho();
+    showTip('Trecho Desligado');
+  }
+
+  /* ------------------------------------------------------------ capturar quadro (⇧C), desde a v0.39 */
+
+  /*
+   * ⇧C salva o quadro atual do vídeo como imagem PNG, no tamanho original do
+   * vídeo (sem giro nem zoom), na pasta de downloads do navegador. O desenho é
+   * feito num canvas criado na hora e descartado. Vídeos de outro site sem
+   * permissão (o navegador "suja" o canvas) ou protegidos contra cópia não
+   * deixam: aviso "Captura Indisponível" (os protegidos podem sair pretos).
+   * Tudo acontece na hora do atalho, para o navegador aceitar o download.
+   */
+  function nomeDaCaptura (media) {
+    const titulo = (document.title || 'video').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'video';
+    return titulo + ' ' + formatarTempo(media.currentTime).replace(/:/g, '-') + '.png';
+  }
+
+  function capturarQuadro (media) {
+    const w = media.videoWidth;
+    const h = media.videoHeight;
+    if (!w || !h) {
+      showTip('Captura Indisponível');
+      return;
+    }
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      cv.getContext('2d').drawImage(media, 0, 0, w, h);
+      const url = cv.toDataURL('image/png'); /* dá erro com vídeo de outro site sem permissão */
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = nomeDaCaptura(media);
+      link.style.display = 'none';
+      document.documentElement.appendChild(link);
+      link.click();
+      link.remove();
+      showTip('Quadro Capturado');
+    } catch (err) {
+      log('captura recusada', err);
+      showTip('Captura Indisponível');
+    }
+  }
+
+  /* ------------------------------------------------------------ zoom em tela cheia (⇧+ e ⇧-), desde a v0.39 */
+
+  /*
+   * Só em tela cheia: ⇧+ aproxima (125%, 150%, 200%, 300%, 400%) e ⇧- afasta,
+   * até 100%. Com zoom, arrastar o vídeo com o mouse mostra outra parte dele
+   * (como mover uma lupa). Usa as mesmas propriedades CSS scale e translate do
+   * tamanho (⇧↑ ⇧↓): o zoom multiplica o tamanho escolhido e soma ao giro.
+   * O arrasto não deixa a imagem sair da tela. Um arrasto não vira clique (o
+   * clique de pausar do site fica de fora); começar o arrasto em cima de um
+   * controle do site (barra, botão) não arrasta. Ao sair da tela cheia, ou
+   * num vídeo novo, o zoom volta a 100%. Os ouvintes do mouse só existem com
+   * zoom.
+   */
+  const ZOOMS = [1, 1.25, 1.5, 2, 3, 4];
+  /*
+   * O zoom mora no mesmo registro do tamanho (reduzidos): zi = degrau do zoom,
+   * zx/zy = arrasto em px. medidasDaReducao multiplica a escala pelo zoom e
+   * soma o arrasto; sair da tela cheia desfaz tudo de uma vez.
+   */
+  let zoomMedia = null; /* o vídeo com zoom (um só por vez) */
+  let arrastoZoom = null; /* { x0, y0, x, y, moveu } */
+
+  function fatorDoZoom (r) {
+    return r && r.zi ? ZOOMS[r.zi] : 1;
+  }
+
+  /* O arrasto não deixa a imagem sair da tela (com 100% de tamanho total, não arrasta) */
+  function limitarZoom (r) {
+    const total = r.fator * fatorDoZoom(r);
+    const maxX = Math.max(0, total - 1) * window.innerWidth / 2;
+    const maxY = Math.max(0, total - 1) * window.innerHeight / 2;
+    r.zx = Math.max(-maxX, Math.min(maxX, r.zx || 0));
+    r.zy = Math.max(-maxY, Math.min(maxY, r.zy || 0));
+  }
+
+  function ouvirArrastoZoom (ligar) {
+    const metodo = ligar ? 'addEventListener' : 'removeEventListener';
+    window[metodo]('pointerdown', aoApertarZoom, true);
+    window[metodo]('pointermove', aoMoverZoom, true);
+    window[metodo]('pointerup', aoSoltarZoom, true);
+    window[metodo]('pointercancel', aoSoltarZoom, true);
+  }
+
+  /* Chamado também por desfazerReducao: o vídeo saiu da tela cheia ou voltou ao normal */
+  function pararZoom () {
+    if (!zoomMedia) return;
+    zoomMedia = null;
+    arrastoZoom = null;
+    ouvirArrastoZoom(false);
+  }
+
+  function desligarZoom (media) {
+    const r = reduzidos.get(media);
+    if (media === zoomMedia) pararZoom();
+    if (!r || !r.zi) return;
+    r.zi = 0;
+    r.zx = 0;
+    r.zy = 0;
+    if (r.fator === 1) desfazerReducao(media);
+    else aplicarReducao(media);
+  }
+
+  function mudarZoom (media, direcao) {
+    if (zoomMedia && zoomMedia !== media) desligarZoom(zoomMedia);
+    const r0 = reduzidos.get(media);
+    const atual = r0 ? r0.zi || 0 : 0;
+    const i = Math.max(0, Math.min(ZOOMS.length - 1, atual + direcao));
+    if (i === 0) {
+      desligarZoom(media);
+      showTip('Zoom: 100%');
+      return;
+    }
+    const r = criarReducao(media, r0 ? r0.fator : 1);
+    if (!r0) r.automatico = true; /* o tamanho salvo ainda pode entrar sozinho */
+    /* Ao afastar, o deslocamento encolhe junto, para a mesma região continuar no meio */
+    if (i < atual) {
+      const razao = (ZOOMS[i] - 1) / (ZOOMS[atual] - 1);
+      r.zx = (r.zx || 0) * razao;
+      r.zy = (r.zy || 0) * razao;
+    }
+    r.zi = i;
+    limitarZoom(r);
+    if (!zoomMedia) {
+      zoomMedia = media;
+      ouvirArrastoZoom(true);
+    }
+    aplicarReducao(media);
+    showTip('Zoom: ' + Math.round(ZOOMS[i] * 100) + '%');
+  }
+
+  function aoApertarZoom (event) {
+    if (!zoomMedia || event.button !== 0 || !telaCheiaAtual()) return;
+    const alvo = event.composedPath ? event.composedPath()[0] : event.target;
+    try { if (alvo && alvo.closest && alvo.closest(CONTROLES_DA_PAGINA)) return; } catch (err) { /* segue */ }
+    const r = reduzidos.get(zoomMedia);
+    if (!r) return;
+    arrastoZoom = { x0: event.clientX, y0: event.clientY, x: r.zx || 0, y: r.zy || 0, moveu: false };
+  }
+
+  function aoMoverZoom (event) {
+    const a = arrastoZoom;
+    const r = reduzidos.get(zoomMedia);
+    if (!a || !r) return;
+    const dx = event.clientX - a.x0;
+    const dy = event.clientY - a.y0;
+    if (!a.moveu && Math.abs(dx) + Math.abs(dy) < 4) return;
+    a.moveu = true;
+    r.zx = a.x + dx;
+    r.zy = a.y + dy;
+    limitarZoom(r);
+    aplicarReducao(zoomMedia);
+  }
+
+  function aoSoltarZoom () {
+    const a = arrastoZoom;
+    arrastoZoom = null;
+    if (!a || !a.moveu) return;
+    /* O soltar de um arrasto não vira clique (no YouTube, o clique pausaria o vídeo) */
+    const bloquear = (ev) => { ev.stopImmediatePropagation(); ev.preventDefault(); };
+    window.addEventListener('click', bloquear, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', bloquear, true), 300);
   }
 
   /* ------------------------------------------------------------ teclado */
@@ -3120,6 +3378,15 @@
     SHIFT_NORMAL.ArrowUp = { repeat: false, soEmTelaCheia: true, run: (m) => tamanhoNaTelaCheia(m, 1) }; /* desde a v0.37, ⇧↑ diminui e ⇧↓ aumenta (antes, o contrário) */
     SHIFT_NORMAL.ArrowDown = { repeat: false, soEmTelaCheia: true, run: (m) => tamanhoNaTelaCheia(m, -1) };
   }
+  /* ⇧R repetir trecho, ⇧C capturar quadro, ⇧+ e ⇧- zoom em tela cheia (desde a v0.39), iguais nos dois modos */
+  const EXTRAS = {};
+  if (OPCOES.repetirTrecho) EXTRAS.KeyR = { repeat: false, naTela: true, run: alternarTrecho };
+  if (OPCOES.capturarQuadro) EXTRAS.KeyC = { repeat: false, naTela: true, run: capturarQuadro };
+  if (OPCOES.zoomEmTelaCheia) {
+    EXTRAS.Equal = { repeat: false, soEmTelaCheia: true, run: (m) => mudarZoom(m, 1) };
+    EXTRAS.Minus = { repeat: false, soEmTelaCheia: true, run: (m) => mudarZoom(m, -1) };
+  }
+  Object.assign(SHIFT_NORMAL, EXTRAS);
   if (OPCOES.quadroAQuadro) {
     SHIFT_NORMAL.KeyJ = { repeat: true, run: (m) => passoDeQuadro(m, -1) };
     SHIFT_NORMAL.KeyL = { repeat: true, run: (m) => passoDeQuadro(m, 1) };
@@ -3142,6 +3409,7 @@
     SHIFT_ALT.ArrowDown = SHIFT_NORMAL.ArrowDown;
     SHIFT_ALT.ArrowUp = SHIFT_NORMAL.ArrowUp;
   }
+  Object.assign(SHIFT_ALT, EXTRAS);
   if (OPCOES.quadroAQuadro) {
     SHIFT_ALT.KeyJ = { repeat: true, naTela: true, run: (m) => passoDeQuadro(m, -1) };
     SHIFT_ALT.KeyL = { repeat: true, naTela: true, run: (m) => passoDeQuadro(m, 1) };
@@ -3318,6 +3586,8 @@
     if (fontesVistas.get(v) === fonte) return;
     fontesVistas.set(v, fonte);
     zerarRotacao(v); /* vídeo novo começa normal (o site pode reaproveitar o mesmo elemento) */
+    if (trecho && trecho.media === v) desligarTrecho(); /* vídeo novo: o trecho do ⇧R era do anterior */
+    if (zoomMedia === v) desligarZoom(v);
     if (IS_MEGA && !megaVideoPrincipal(v)) return;
     carregarSalvos(); /* dentro de iframes, as escolhas só são lidas quando aparece um vídeo */
     medirQuadros(v);

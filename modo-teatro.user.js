@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Modo Teatro
 // @namespace    modo-teatro
-// @version      0.30
-// @description  Escurece a página em volta do vídeo que está tocando, como a extensão Turn Off the Lights, e põe o vídeo no meio da janela. ; (ponto e vírgula) apaga as luzes com o vídeo centralizado, com 90% do tamanho da tela cheia, e acende de novo (o vídeo sempre toca ao apagar, com som); ⇧; (o caractere :) alterna o fundo entre o preto e o modo ambiente, com as cores do vídeo em tempo real (com o vídeo centralizado, ⇧↓ e ⇧↑ aumentam e diminuem de 10% em 10%, de 10% a 100%, e ⇧← e ⇧→ giram o vídeo 90°); Esc também acende (com o vídeo no miniplayer, o Esc fica com o site, que fecha o miniplayer). Com o vídeo fora da tela ou no miniplayer, as luzes acendem até ele voltar. Três modos, que o ⇧; alterna (e ficam lembrados, os mesmos em todos os sites): comum (luzes apagadas com o vídeo no lugar), centralizado (vídeo no meio, fundo preto) e ambiente (no meio, com as cores do vídeo); os avisos são ícones. Quando o vídeo termina, o Modo Teatro entra em pausa: as luzes acendem e o vídeo volta ao lugar; o próximo vídeo que tocar apaga de novo. Pausar o vídeo não muda nada: as luzes continuam apagadas. Com as luzes apagadas, o cursor some depois de 0,5 s parado fora do vídeo (em cima do vídeo, quem esconde o cursor é o Controle de Vídeo), os controles do player somem junto, e o vídeo fica sem cantos arredondados. A escolha das luzes (;) fica lembrada em cada site; o fundo (preto ou ambiente) fica lembrado, o mesmo em todos os sites. Em tela cheia, ; e ⇧; não agem e mostram um aviso. Funciona também nos players embutidos de outros sites (iframes).
+// @version      0.31
+// @description  Escurece a página em volta do vídeo que está tocando, como a extensão Turn Off the Lights, e põe o vídeo no meio da janela. ; (ponto e vírgula) apaga as luzes com o vídeo centralizado, com 90% do tamanho da tela cheia, e acende de novo (o vídeo sempre toca ao apagar; o som fica como o site deixou); com o vídeo centralizado, ⇧↓ e ⇧↑ aumentam e diminuem de 10% em 10%, de 10% a 100%, e ⇧← e ⇧→ giram o vídeo 90°; Esc também acende (com o vídeo no miniplayer, o Esc fica com o site, que fecha o miniplayer). Com o vídeo fora da tela ou no miniplayer, as luzes acendem até ele voltar. Três modos, que o ⇧; alterna (e ficam lembrados, os mesmos em todos os sites): comum (luzes apagadas com o vídeo no lugar), centralizado (vídeo no meio, fundo preto) e ambiente (no meio, com as cores do vídeo); os avisos são ícones. Quando o vídeo termina, o Modo Teatro entra em pausa: as luzes acendem e o vídeo volta ao lugar; o próximo vídeo que tocar apaga de novo. Pausar o vídeo não muda nada: as luzes continuam apagadas. Ao apagar, o cursor some na hora (até o mouse se mexer); com as luzes apagadas, ele some depois de 0,5 s parado fora do vídeo (em cima do vídeo, quem esconde o cursor é o Controle de Vídeo), os controles do player somem junto, e o vídeo fica sem cantos arredondados. A escolha das luzes (;) fica lembrada em cada site. Em tela cheia, ; e ⇧; não agem e mostram um aviso. Funciona também nos players embutidos de outros sites (iframes).
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        *://*/*
 // @run-at       document-start
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Modo Teatro, versão 0.30 (até a 0.1 se chamava Apagar as Luzes)
+ * Modo Teatro, versão 0.31 (até a 0.1 se chamava Apagar as Luzes)
  * Inspirado na extensão Turn Off the Lights (só a parte de apagar as luzes).
  *
  * Atalho:
@@ -27,30 +27,22 @@
  *        escolha lembrada), o vídeo sempre fica tocando: se estiver parado,
  *        recebe o play; se o site ou o navegador o pausar logo depois de
  *        apagar sozinho, sem você ter mexido, recebe o play de novo, uma vez
- *        (opção tocarAoAbrir). Desde a v0.21, também sem mudo: o mudo sai
- *        (e o volume zero vai a 50%); se o navegador não deixar o vídeo
- *        tocar com som sem um toque seu, ele toca no mudo, em vez de parar
- *        (opção tirarMudoAoAbrir). Desde a v0.22, com o ; (um toque seu), o
- *        mudo nunca volta por conta do script, e se o próprio site ligar o
- *        mudo de novo nos 3 s seguintes, o script o tira outra vez. Vale o caractere ;, em qualquer layout de teclado,
+ *        (opção tocarAoAbrir). Desde a v0.31, o som fica como o site deixou:
+ *        tirar o mudo é com o Controle de Vídeo (das versões 0.21 a 0.30, o
+ *        ; também tirava o mudo). Desde a v0.31, ao apagar, o cursor some na
+ *        hora, até o mouse se mexer. Vale o caractere ;, em qualquer layout de teclado,
  *        mesmo os que pedem Shift para digitá-lo.
- *   ⇧;   Desde a v0.28 (opção tresModos): passa para o próximo dos três modos,
+ *   ⇧;   (Shift com ponto e vírgula; vale o caractere :) Desde a v0.28: passa
+ *        para o próximo dos três modos,
  *        em ciclo: comum (luzes apagadas, vídeo no lugar), centralizado (vídeo
  *        no meio, fundo preto) e ambiente (no meio, com as cores do vídeo em
- *        tempo real), e volta ao comum. O modo fica lembrado, o mesmo em todos
+ *        tempo real, esfumaçadas e mais escuras), e volta ao comum. O modo fica lembrado, o mesmo em todos
  *        os sites (padrão, sem nada guardado: centralizado). O ; apaga no
  *        modo lembrado. Com as luzes acesas, o ⇧; apaga já no modo novo. Os
  *        avisos são ícones (▭ comum, ◫ centralizado, ❂ ambiente; ▣ tamanho e
  *        ◇ rotação, com o valor; erros com ! ou ? e a moldura vermelha).
- *        O texto abaixo, até "Esc", descreve o ⇧; das versões 0.17 a 0.27
- *        (com tresModos desligado).
- *   ⇧;   (Shift com ponto e vírgula; vale o caractere :) alterna o fundo em
- *        volta do vídeo centralizado: preto ou modo ambiente (as cores do
- *        vídeo, esfumaçadas e mais escuras, acompanhando a imagem em tempo
- *        real). Com as luzes acesas, o ⇧; apaga já com o outro fundo. O fundo
- *        escolhido fica lembrado, o mesmo em todos os sites.
- *        (Até a v0.16, o ; apagava sem centralizar e o ⇧; ligava e desligava
- *        o centro; com a opção centralizarSempre desligada, volta a ser assim.)
+ *        (Das versões 0.17 a 0.27, o ⇧; só trocava o fundo; até a v0.16,
+ *        ligava e desligava o centro. Essas opções saíram na v0.31.)
  *   ⇧↓ ⇧↑ com o vídeo centralizado, aumentam e diminuem o tamanho de 10% em
  *        10% (de 10% a 100%; até a v0.18, no máximo 90%; desde a v0.29 o ⇧↓
  *        aumenta e o ⇧↑ diminui, antes era o contrário); o tamanho fica lembrado, o mesmo em todos os sites.
@@ -103,19 +95,9 @@
  *   vídeo iluminado ou 1/4 da janela. Prévias pequenas, como as miniaturas que
  *   tocam ao passar o mouse, não roubam o destaque.
  *
- * Pausa (opção acenderAoPausar, desligada por padrão; esteve ligada na v0.24 e
- * na v0.25 e foi desligada de novo na v0.26, a pedido; o texto abaixo vale
- * só com ela ligada): pausar o
- * vídeo iluminado põe o Modo Teatro em pausa: as luzes acendem e o vídeo
- * centralizado volta ao lugar dele na página. Ao continuar (play), as luzes
- * apagam de novo e o vídeo volta ao centro. A escolha lembrada não muda.
- * A pausa só vale se durar 0,3 s (ESPERA_PAUSA), para não piscar quando o
- * site pausa e continua sozinho. Arrastar a barra de progresso pausa o
- * vídeo até soltar (desde a v0.25, isso não conta: o vídeo fica no centro,
- * senão sairia de baixo do cursor no meio do arrasto). Com o Modo Teatro em
- * pausa, o ; (ou o ⇧;) volta ao teatro e dá o play, em vez de desligar; o
- * Esc desliga, como sempre. Com a opção desligada, pausar não muda nada: as
- * luzes continuam apagadas até você acender com ; ou Esc.
+ * Pausa: desde a v0.31, pausar o vídeo não muda nada (a opção
+ * acenderAoPausar, ligada só na v0.24 e na v0.25, saiu): as luzes continuam
+ * apagadas até você acender com ; ou Esc.
  *
  * Fim do vídeo (desde a v0.23, opção acenderAoTerminar ligada por padrão): quando o
  * vídeo iluminado termina (no X, por exemplo), o Modo Teatro entra em pausa: as luzes
@@ -131,32 +113,14 @@
  * não repete um vídeo que terminou); para ver de novo, use o botão do player.
  *
  * Vídeo fora da tela: se você rolar a página e menos de 1/4 do vídeo ficar
- * à vista (para ler os comentários, por exemplo), as luzes acendem e os
- * cabeçalhos voltam; quando o vídeo volta para a tela, elas apagam de novo.
+ * à vista (para ler os comentários, por exemplo), as luzes acendem;
+ * quando o vídeo volta para a tela, elas apagam de novo.
  * A escolha não muda.
  *
  * Miniplayer: se o vídeo iluminado encolher muito (menos da metade do tamanho
  * que tinha ao apagar e menos de 1/4 da janela), como no miniplayer do
- * YouTube (tecla i) ou num player flutuante, as luzes acendem e os cabeçalhos
- * voltam. Quando o vídeo volta ao tamanho, as luzes apagam de novo, com o
- * encaixe no topo (se a opção estiver ligada). A escolha não muda.
- *
- * Encaixe no topo (desligado: opção encaixarNoTopo; com ela ligada, vale o que
- * está descrito aqui): ao apagar as luzes, a página rola até o vídeo encostar no
- * topo da janela. Cabeçalhos fixos que ficariam por cima do vídeo (como a
- * barra de busca do YouTube) somem enquanto as luzes estão apagadas: eles
- * estariam no escuro de qualquer jeito.
- * Se a página não rolar o bastante (um player centralizado numa tela sem
- * rolagem, por exemplo), o player sobe até o topo só enquanto as luzes
- * estiverem apagadas; o que fica por baixo dele está no escuro. Depois do
- * encaixe, a rolagem é sua: o script não encaixa de novo a cada rolagem.
- * Alguns sites mexem na rolagem sozinhos logo depois do encaixe (o YouTube
- * volta a página para o topo ao sair do miniplayer): por 2,5 s depois de cada
- * encaixe, se o vídeo sair do topo sem você rolar, clicar ou apertar uma
- * tecla, o encaixe é refeito (no máximo 4 vezes).
- * Ao acender (ou pausar), a página volta para onde estava, para o cabeçalho
- * não tampar o topo do vídeo; se você rolou a página nesse meio-tempo, ela
- * fica onde você deixou.
+ * YouTube (tecla i) ou num player flutuante, as luzes acendem.
+ * Quando o vídeo volta ao tamanho, as luzes apagam de novo. A escolha não muda.
  *
  * Vídeo centralizado (;): o player, com os controles do site, sai do lugar
  * dele e fica fixo no meio da janela, do tamanho da tela cheia reduzido a 90%,
@@ -239,8 +203,6 @@
     rodarEmIframes: true,      // funciona também com players que ficam dentro de iframes de outros sites (animepahe, miruro…)
 
     /* ----- Encaixe no topo ----- */
-    encaixarNoTopo: false,     // true = ao apagar as luzes, a página rola até o vídeo encostar no topo da janela; cabeçalhos fixos por cima dele somem enquanto as luzes estão apagadas
-    subirSeNaoRolar: true,     // com encaixarNoTopo: se a página não rolar o bastante, o player sobe até o topo enquanto as luzes estiverem apagadas
 
     /* ----- Escolha lembrada ----- */
     lembrarEstado: true,       // a escolha (apagadas ou acesas) fica lembrada em cada site, separadamente, em todas as abas dele
@@ -248,20 +210,13 @@
 
     /* ----- Atalhos ----- */
     sairComEsc: true,          // Esc também acende as luzes (fora da tela cheia e fora do miniplayer, em que o Esc fica com o site)
-    tresModos: true,           // o ⇧; alterna entre três modos: comum (luzes apagadas, vídeo no lugar), centralizado (vídeo no meio, fundo preto) e ambiente (no meio, com as cores do vídeo); o modo fica lembrado, o mesmo em todos os sites; o ; apaga no modo lembrado (false = como até a v0.27, com centralizarSempre)
-    centralizarSempre: true,   // só com tresModos desligado: ; apaga as luzes já com o vídeo no meio da janela, com 90% do tamanho da tela cheia, e o ⇧; alterna o fundo (false = como até a v0.16: ; só apaga, ⇧; liga e desliga o centro)
-    modoAmbiente: true,        // com centralizarSempre: ⇧; alterna o fundo em volta do vídeo entre o preto e as cores do vídeo em tempo real; o fundo fica lembrado, o mesmo em todos os sites
-    centralizarComShift: true, // só com centralizarSempre desligado: ⇧; apaga as luzes e põe o vídeo no meio da janela, com 90% do tamanho da tela cheia
     tamanhoComShift: true,     // com o vídeo centralizado, ⇧↓ aumenta e ⇧↑ diminui o tamanho, de 10% em 10% (de 10% a 100%, o tamanho inteiro da tela cheia; desde a v0.19, antes até 90%); o tamanho fica lembrado, o mesmo em todos os sites
     girarComShift: true,       // com o vídeo centralizado, ⇧→ gira o vídeo 90° para a direita e ⇧← para a esquerda (vale até desfazer o centro ou acender)
-    lembrarModo: true,         // só com centralizarSempre desligado: o modo (centralizado com ⇧; ou normal) fica lembrado, o mesmo em todos os sites (false = o centro vale só até desfazer ou recarregar)
     bloquearEmTelaCheia: true, // em tela cheia, ; e ⇧; não agem e mostram "Modo Teatro Indisponível em Tela Cheia" (a tecla segue para o site)
 
     /* ----- Pausa ----- */
-    tirarMudoAoAbrir: true,    // com tocarAoAbrir: ao apagar, o vídeo também sai do mudo (volume zero vai a 50%). Se o navegador recusar o som sem um toque seu (apagou sozinho), o vídeo volta ao mudo e continua tocando, em vez de parar (false = o mudo fica como o site deixou)
     pausarAoAcender: true,     // desde a v0.30: acender as luzes com ; também pausa o vídeo iluminado (também nos players embutidos); o Esc e as luzes que acendem sozinhas não pausam
     tocarAoAbrir: true,        // ao apagar as luzes (; ou sozinho), o vídeo parado recebe o play; se ele for pausado nos 2 s seguintes sem tecla nem clique seu (o site ou o navegador pausou), recebe o play mais uma vez. Também nos players embutidos. Se o navegador bloquear o play com som sem um toque seu (Safari), o vídeo continua parado (false = o Modo Teatro não mexe na reprodução, como até a v0.19)
-    acenderAoPausar: false,    // true = ao pausar o vídeo iluminado, o Modo Teatro entra em pausa: as luzes acendem e o vídeo volta ao lugar; ao continuar, apagam de novo (false = continuam apagadas; ligada só na v0.24 e na v0.25, e desligada de novo na v0.26, a pedido)
     pausarEmTelaCheia: true,   // em tela cheia, as luzes apagadas ficam em pausa; ao sair, apagam de novo
     acenderForaDaTela: true,   // com menos de 1/4 do vídeo à vista (ao rolar até os comentários, por exemplo), as luzes acendem até ele voltar
     pausarNoMiniplayer: true,  // com o vídeo encolhido (miniplayer do YouTube, players flutuantes), as luzes acendem até ele voltar ao tamanho
@@ -269,7 +224,7 @@
     retomarAoTocar: true,      // com acenderAoTerminar: depois do fim, o próximo vídeo grande que tocar (ou o mesmo, ao repetir) apaga as luzes de novo, se a escolha lembrada estiver ligada (false = as luzes só apagam sozinhas nesta aba depois de um ;)
 
     /* ----- Cursor ----- */
-    esconderCursorFora: true,  // com as luzes apagadas, o cursor do mouse some depois de 0,5 s parado fora do vídeo e volta ao mexer o mouse (em cima do vídeo, quem esconde o cursor é o Controle de Vídeo)
+    esconderCursorFora: true,  // ao apagar, o cursor some na hora (desde a v0.31, até o mouse se mexer); com as luzes apagadas, o cursor do mouse some depois de 0,5 s parado fora do vídeo e volta ao mexer o mouse (em cima do vídeo, quem esconde o cursor é o Controle de Vídeo)
     esconderControles: true,   // os controles do player (barra de progresso, botões) somem depois de 0,5 s com o mouse parado em cima do vídeo e voltam ao mexer o mouse; as legendas ficam
     cantosRetos: true,         // com as luzes apagadas, o vídeo fica sem cantos arredondados (se o site permitir); ao acender, voltam ao que eram
 
@@ -286,13 +241,11 @@
   const LARGURA_MINIMA = 160;  // vídeos menores que isso (ícones, enfeites) são ignorados, em px
   const ALTURA_MINIMA = 90;
   const VIGIA_PLAY = 2000;     // com tocarAoAbrir: tempo depois de apagar em que uma pausa sem tecla nem clique seu recebe o play de novo (uma vez), em ms
-  const ESPERA_PAUSA = 300;    // espera antes de acender na pausa, para não piscar quando o site pausa e continua sozinho, em ms
   const ESPERA_FIM = 400;      // com acenderAoTerminar: tempo que o vídeo precisa continuar parado no fim para as luzes acenderem (um anúncio que termina e dá lugar ao vídeo, no mesmo player, não conta), em ms
   const TEMPO_CURSOR = 500;    // tempo parado até o cursor sumir de novo, em ms
   const AREA_MINIMA_AUTO = 0.25; // com soVideoGrande: parte da janela que o vídeo precisa ocupar para apagar sozinho
   const ENCOLHIMENTO = 0.5;      // com pausarNoMiniplayer: o vídeo conta como encolhido abaixo desta parte do tamanho que tinha ao apagar
   const VIGIA_CENTRO = 1500;     // depois de uma tecla, rolagem ou vídeo novo, tempo em que o centro é conferido a cada quadro, em ms
-  const GUARDA_ENCAIXE = 2500;  // depois de um encaixe, tempo em que ele é refeito se o site mexer na rolagem sozinho, em ms
   const PARTE_VISIVEL_MINIMA = 0.25; // com acenderForaDaTela: parte do vídeo que precisa estar à vista para as luzes ficarem apagadas
   const TAMANHO_PARA_TROCAR = 0.5;   // com trocarParaVideoNovo: o vídeo novo precisa ter esta parte do tamanho do iluminado (ou 1/4 da janela)
   const BRILHO_AMBIENTE = 0.5;       // modo ambiente: força das cores do vídeo sobre o preto (1 = cores cheias; 0,5 = metade)
@@ -307,9 +260,6 @@
   let tamanhoCentro = tamanhoValido(lerTamanhoLocal()) || TAMANHO_CENTRO_PADRAO;
   let trocasDoTamanho = 0;           /* conta as trocas com ⇧↓ ⇧↑: uma resposta lenta do AdGuard, pedida antes de uma troca, não a desfaz */
   let anguloCentro = 0;              /* giro do vídeo centralizado (⇧← ⇧→): 0, 90, 180 ou 270 graus */
-
-  /* Sites onde, ao apagar, a página não rola nem esconde o cabeçalho (vale também para os subdomínios). Exemplo: ['twitch.tv'] */
-  const SITES_SEM_ENCAIXE = [];
 
   /* Endereços de players incorporados de outros sites */
   const INCORPORADOS = /(youtube(-nocookie)?\.com\/embed\/|player\.vimeo\.com\/video\/|dailymotion\.com\/embed\/|geo\.dailymotion\.com\/player|player\.twitch\.tv\/|streamable\.com\/[eo]\/|facebook\.com\/plugins\/video|tiktok\.com\/embed|rumble\.com\/embed\/|odysee\.com\/\$\/embed\/|bilibili\.com\/.*player)/i;
@@ -481,7 +431,6 @@
   const SITE = (location.hostname || '').replace(/^www\./, '');
   const CHAVE_LOCAL = 'modo-teatro:apagado-neste-site';
   const CHAVE_GM = 'apagado:' + SITE;
-  const SEM_ENCAIXE = SITES_SEM_ENCAIXE.some((s) => SITE === s || SITE.endsWith('.' + s));
 
   const paraSimNao = (bruto) => bruto === true || bruto === 'true';
 
@@ -584,185 +533,18 @@
   /* ------------------------------------------------------------ modo lembrado (todos os sites) */
 
   /*
-   * O modo (vídeo centralizado ou normal) é um só para todos os sites, como
-   * a regra de um campeonato: vale em qualquer estádio. Ele fica no
-   * armazenamento do AdGuard (o mesmo em todos os sites), com uma cópia no
-   * localStorage de cada site, que responde na hora. A cópia é usada ao
-   * apagar; quando o AdGuard responde (pode ser com atraso), o valor dele
-   * vale, e o vídeo vai para o centro ou sai dele se as luzes já estiverem
-   * apagadas. Sem as funções GM_, a cópia do site é a única memória.
+   * Desde a v0.31, só existem os três modos (mais abaixo): saíram as opções
+   * das versões 0.5 a 0.27 (centralizarSempre, modoAmbiente,
+   * centralizarComShift, lembrarModo e o próprio tresModos). Nos players
+   * embutidos, quem cuida do modo é a página principal.
    */
-  const CHAVE_MODO_LOCAL = 'modo-teatro:modo-centralizado';
-  const CHAVE_MODO_GM = 'modo-centralizado';
-  /* Desde a v0.17, com centralizarSempre, o vídeo vai sempre para o meio e este modo antigo não é usado */
-  /* Desde a v0.28, com tresModos, os três modos têm memória própria (mais abaixo) e o modo antigo não é usado */
-  const TRES_MODOS = OPCOES.tresModos && !EM_IFRAME;
-  const usaModoAntigo = OPCOES.lembrarModo && OPCOES.centralizarComShift && !OPCOES.centralizarSempre && !OPCOES.tresModos && !EM_IFRAME;
-  const usaModo = TRES_MODOS || usaModoAntigo;
-  const CENTRO_SEMPRE = OPCOES.centralizarSempre && !OPCOES.tresModos && !EM_IFRAME;
+  const TRES_MODOS = !EM_IFRAME;
   let modoCentro = false;
-  let pedidoModo = 0;     /* cada pedido ao AdGuard e cada troca sua ganham um número: só a resposta mais nova vale */
-  let modoLidoDoAdGuard = false;
-  if (usaModoAntigo) {
-    try {
-      modoCentro = paraSimNao(localStorage.getItem(CHAVE_MODO_LOCAL));
-    } catch (err) {
-      log('não consegui ler o modo guardado neste site', err);
-    }
-  }
-  /* O modo lembrado é o centralizado? */
-  const modoCentralizado = () => CENTRO_SEMPRE || (usaModo && modoCentro);
-
-  function copiarModoNoSite (valor) {
-    try {
-      localStorage.setItem(CHAVE_MODO_LOCAL, valor ? 'true' : 'false');
-    } catch (err) {
-      log('não consegui guardar o modo neste site', err);
-    }
-  }
-
-  /* Você trocou o modo (⇧;): vale para todos os sites */
-  function guardarModo (valor) {
-    if (!usaModoAntigo) return;
-    pedidoModo++;
-    modoCentro = valor;
-    copiarModoNoSite(valor);
-    if (!temGM) return;
-    try {
-      const r = GM_setValue(CHAVE_MODO_GM, valor ? 'true' : 'false');
-      if (r && typeof r.then === 'function') r.then(null, (err) => log('não consegui gravar o modo no AdGuard', err));
-    } catch (err) {
-      log('não consegui gravar o modo no AdGuard', err);
-    }
-  }
-
-  /* Pede o modo ao AdGuard; a resposta vale quando chegar, se você não trocou o modo nesse meio-tempo */
-  function lerModo () {
-    if (!usaModoAntigo || !temGM) return;
-    modoLidoDoAdGuard = true;
-    const numero = ++pedidoModo;
-    const aoChegar = (bruto) => {
-      if (numero !== pedidoModo || bruto === null || bruto === undefined) return;
-      aplicarModo(paraSimNao(bruto));
-    };
-    try {
-      const bruto = GM_getValue(CHAVE_MODO_GM, null);
-      if (bruto && typeof bruto.then === 'function') bruto.then(aoChegar, (err) => log('não consegui ler o modo no AdGuard', err));
-      else aoChegar(bruto);
-    } catch (err) {
-      log('não consegui ler o modo no AdGuard', err);
-    }
-  }
-
-  /* Modo vindo do AdGuard (talvez mudado em outro site): vale já, também com as luzes apagadas */
-  function aplicarModo (valor) {
-    copiarModoNoSite(valor);
-    if (valor === modoCentro) return;
-    modoCentro = valor;
-    log('modo lembrado: ' + (valor ? 'centralizado' : 'normal'));
-    if (!apagado || fullscreenElement()) return;
-    if (valor && !centralizado) {
-      centralizar();
-    } else if (!valor && centralizado) {
-      centroApagouAsLuzes = false;
-      descentralizar();
-      agendar();
-    }
-  }
-
-  /* O modo só é pedido ao AdGuard quando passa a importar (um vídeo tocou), uma vez por página */
-  function lerModoUmaVez () {
-    if (!modoLidoDoAdGuard) lerModo();
-  }
-
-  if (usaModoAntigo) {
-    ouvintesDeInicio.push(lerModoUmaVez);
-    /* Ao voltar para a aba, o modo pode ter mudado em outro site */
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && modoLidoDoAdGuard) lerModo();
-    });
-  }
-
-  /* ------------------------------------------------------------ fundo lembrado: preto ou ambiente (todos os sites) */
-
-  /*
-   * O fundo do vídeo centralizado (preto ou ambiente) é um só para todos os
-   * sites, como o modo antigo: fica no armazenamento do AdGuard, com uma cópia
-   * no localStorage de cada site, lida na hora. O AdGuard só é consultado
-   * quando um vídeo toca ou você usa o ; ou o ⇧;, e a resposta, se chegar
-   * depois, vale na hora, também com as luzes já apagadas.
-   */
-  const CHAVE_AMBIENTE_LOCAL = 'modo-teatro:modo-ambiente';
-  const CHAVE_AMBIENTE_GM = 'modo-ambiente';
-  const usaAmbiente = (CENTRO_SEMPRE || TRES_MODOS) && OPCOES.modoAmbiente;
-  const usaAmbienteAntigo = usaAmbiente && !TRES_MODOS;
   let ambienteLigado = false;
-  let pedidoAmbiente = 0;   /* só a resposta mais nova do AdGuard vale, e nenhuma vale depois de você trocar o fundo */
-  let ambienteLidoDoAdGuard = false;
-  if (usaAmbienteAntigo) {
-    try {
-      ambienteLigado = paraSimNao(localStorage.getItem(CHAVE_AMBIENTE_LOCAL));
-    } catch (err) {
-      log('não consegui ler o fundo guardado neste site', err);
-    }
-  }
-
-  function copiarAmbienteNoSite (valor) {
-    try {
-      localStorage.setItem(CHAVE_AMBIENTE_LOCAL, valor ? 'true' : 'false');
-    } catch (err) {
-      log('não consegui guardar o fundo neste site', err);
-    }
-  }
-
-  /* Você trocou o fundo (⇧;): vale para todos os sites */
-  function guardarAmbiente (valor) {
-    if (!usaAmbienteAntigo) return;
-    pedidoAmbiente++;
-    ambienteLigado = valor;
-    copiarAmbienteNoSite(valor);
-    if (!temGM) return;
-    try {
-      const r = GM_setValue(CHAVE_AMBIENTE_GM, valor ? 'true' : 'false');
-      if (r && typeof r.then === 'function') r.then(null, (err) => log('não consegui gravar o fundo no AdGuard', err));
-    } catch (err) {
-      log('não consegui gravar o fundo no AdGuard', err);
-    }
-  }
-
-  function lerAmbiente () {
-    if (!usaAmbienteAntigo || !temGM) return;
-    ambienteLidoDoAdGuard = true;
-    const numero = ++pedidoAmbiente;
-    const aoChegar = (bruto) => {
-      if (numero !== pedidoAmbiente || bruto === null || bruto === undefined) return;
-      const valor = paraSimNao(bruto);
-      copiarAmbienteNoSite(valor);
-      if (valor === ambienteLigado) return;
-      ambienteLigado = valor;
-      log('fundo lembrado: ' + (valor ? 'ambiente' : 'preto'));
-      ultimoEstilo = '';
-      agendar();
-    };
-    try {
-      const bruto = GM_getValue(CHAVE_AMBIENTE_GM, null);
-      if (bruto && typeof bruto.then === 'function') bruto.then(aoChegar, (err) => log('não consegui ler o fundo no AdGuard', err));
-      else aoChegar(bruto);
-    } catch (err) {
-      log('não consegui ler o fundo no AdGuard', err);
-    }
-  }
-
-  function lerAmbienteUmaVez () {
-    if (!ambienteLidoDoAdGuard) lerAmbiente();
-  }
-
-  if (usaAmbienteAntigo) {
-    ouvintesDeInicio.push(lerAmbienteUmaVez);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && ambienteLidoDoAdGuard) lerAmbiente();
-    });
-  }
+  /* O modo lembrado é o centralizado (ou o ambiente)? */
+  const modoCentralizado = () => TRES_MODOS && modoCentro;
+  /* Fundo lembrado das versões 0.17 a 0.27: só lido uma vez, para quem ainda não tem os três modos guardados */
+  const CHAVE_AMBIENTE_LOCAL = 'modo-teatro:modo-ambiente';
 
   /* ------------------------------------------------------------ os três modos (desde a v0.28) */
 
@@ -777,7 +559,7 @@
    * (com o fundo ambiente, se esse fundo estava lembrado neste site).
    * modoCentro e ambienteLigado continuam existindo, derivados do modo.
    */
-  const MODOS = OPCOES.modoAmbiente ? ['comum', 'centralizado', 'ambiente'] : ['comum', 'centralizado'];
+  const MODOS = ['comum', 'centralizado', 'ambiente'];
   const CHAVE_MODOS_LOCAL = 'modo-teatro:tres-modos';
   const CHAVE_MODOS_GM = 'tres-modos';
   let modoAtual = 'centralizado';
@@ -796,7 +578,7 @@
     try {
       const guardado = modoValido(localStorage.getItem(CHAVE_MODOS_LOCAL));
       if (guardado) definirModoAtual(guardado);
-      else if (OPCOES.modoAmbiente && paraSimNao(localStorage.getItem(CHAVE_AMBIENTE_LOCAL))) definirModoAtual('ambiente');
+      else if (paraSimNao(localStorage.getItem(CHAVE_AMBIENTE_LOCAL))) definirModoAtual('ambiente');
     } catch (err) {
       log('não consegui ler o modo guardado neste site', err);
     }
@@ -829,7 +611,7 @@
   function ajustarAoModo () {
     if (!apagado || fullscreenElement()) return;
     if (modoCentralizado() && !centralizado) {
-      if (!pausadoPelaTelaCheia && !pausadoPeloVideo) centralizar();
+      if (!pausadoPelaTelaCheia) centralizar();
     } else if (!modoCentralizado() && centralizado) {
       anguloCentro = 0;
       descentralizar();
@@ -978,30 +760,9 @@
     return '0px';
   }
 
-  /* ------------------------------------------------------------ encaixe no topo */
+  /* ------------------------------------------------------------ player na página */
 
-  /*
-   * Ao apagar as luzes, a página rola até o player encostar no topo da janela.
-   * Cabeçalhos fixos (ou grudados) que ficariam por cima dele, como a barra de
-   * busca do YouTube, ficam invisíveis enquanto as luzes estão apagadas: estão
-   * no escuro de qualquer jeito, mas sem isso tampariam o topo do vídeo. Se a
-   * página não rolar o bastante, o player sobe com a propriedade CSS translate.
-   * Pausa, tela cheia e acender devolvem tudo ao normal. Tudo é medido uma vez,
-   * ao apagar ou ao trocar de vídeo; depois, só ao voltar da pausa ou da tela
-   * cheia e ao redimensionar a janela.
-   */
-  let caixaMovida = null;        /* player que subiu com translate */
-  let translateAnterior = '';    /* valor que ele tinha antes, para devolver */
-  let prioridadeAnterior = '';
-  let cabecalhosEscondidos = []; /* [elemento, visibility anterior, prioridade anterior] */
-  let encaixado = false;         /* o encaixe foi feito para o vídeo iluminado atual */
-  let usandoSubida = false;      /* o último encaixe precisou subir o player */
-  let encaixeAgendado = false;
-  let rolagemAntes = null;       /* [elemento, topo, esquerda] de cada área rolada pelo encaixe, antes dele */
-  let guardaAte = 0;             /* até quando o encaixe é vigiado (0 = sem vigia) */
-  let reencaixes = 0;            /* encaixes refeitos na vigia atual */
-  let reencaixando = false;
-  let rolagemDepois = null;      /* as mesmas áreas logo depois do encaixe */
+  /* O encaixe no topo (opções encaixarNoTopo e subirSeNaoRolar, desligado desde antes da v0.5) saiu na v0.31 */
 
   /* Pai de um elemento, atravessando o shadow DOM */
   function paiDe (node) {
@@ -1034,190 +795,6 @@
     return caixa;
   }
 
-  /* Cabeçalhos fixos (ou grudados) no topo da janela, por cima da faixa do player */
-  function cabecalhosNoTopo (caixa) {
-    const r = caixa.getBoundingClientRect();
-    const esquerda = Math.max(r.left, 0);
-    const direita = Math.min(r.right, window.innerWidth);
-    const achados = [];
-    if (direita - esquerda < 20) return achados;
-    for (const x of [esquerda + 10, (esquerda + direita) / 2, direita - 10]) {
-      let el = document.elementFromPoint(x, 1);
-      while (el && el !== document.body && el !== document.documentElement) {
-        if (contem(el, caixa) || contem(caixa, el)) break;
-        const pos = getComputedStyle(el).position;
-        if (pos === 'fixed' || pos === 'sticky') {
-          const re = el.getBoundingClientRect();
-          if (re.top <= 1 && re.bottom < window.innerHeight / 3 && !achados.includes(el)) achados.push(el);
-          break;
-        }
-        el = paiDe(el);
-      }
-    }
-    return achados;
-  }
-
-  /* Deixa invisíveis os cabeçalhos que tampariam o topo do player (até 3 camadas deles) */
-  function esconderCabecalhos (caixa) {
-    for (let volta = 0; volta < 3; volta++) {
-      const achados = cabecalhosNoTopo(caixa);
-      if (!achados.length) return;
-      for (const el of achados) {
-        cabecalhosEscondidos.push([el, el.style.getPropertyValue('visibility'), el.style.getPropertyPriority('visibility')]);
-        el.style.setProperty('visibility', 'hidden', 'important');
-        log('cabeçalho escondido', el);
-      }
-    }
-  }
-
-  function mostrarCabecalhos () {
-    for (const [el, valor, prioridade] of cabecalhosEscondidos) {
-      try {
-        el.style.removeProperty('visibility');
-        if (valor) el.style.setProperty('visibility', valor, prioridade);
-      } catch (err) {
-        log('não consegui mostrar o cabeçalho de novo', err);
-      }
-    }
-    cabecalhosEscondidos = [];
-  }
-
-  /* Rola a página (e as áreas com rolagem própria) até o topo do player encostar no topo da janela */
-  function rolarAteOTopo (caixa) {
-    const antes = caixa.style.scrollMarginTop;
-    caixa.style.scrollMarginTop = '0px';
-    try {
-      caixa.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
-    } catch (err) {
-      try { caixa.scrollIntoView(true); } catch (e) { log('não consegui rolar até o vídeo', e); }
-    }
-    caixa.style.scrollMarginTop = antes;
-  }
-
-  /* A página e as áreas com rolagem própria que contêm o player */
-  function areasDeRolagem (caixa) {
-    const areas = [];
-    const raiz = document.scrollingElement || document.documentElement;
-    for (let n = paiDe(caixa); n; n = paiDe(n)) {
-      if (n === raiz || n === document.body || n === document.documentElement) break;
-      if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) areas.push(n);
-    }
-    areas.push(raiz);
-    return areas;
-  }
-
-  const fotoDaRolagem = (areas) => areas.map((el) => [el, el.scrollTop, el.scrollLeft]);
-
-  /* Volta a rolagem para onde estava antes do encaixe, se ninguém a mexeu depois */
-  /* Você rolou, clicou ou apertou uma tecla: a vigia do encaixe para (a rolagem é sua) */
-  function pararVigia () {
-    guardaAte = 0;
-  }
-
-  function devolverRolagem () {
-    pararVigia();
-    if (rolagemAntes && rolagemDepois) {
-      rolagemAntes.forEach(([el, topo, esquerda], i) => {
-        const [, topoDepois, esquerdaDepois] = rolagemDepois[i];
-        if (!el.isConnected) return;
-        if (Math.abs(el.scrollTop - topoDepois) > 2 || Math.abs(el.scrollLeft - esquerdaDepois) > 2) return; /* você rolou: fica */
-        try {
-          el.scrollTo({ top: topo, left: esquerda, behavior: 'instant' });
-        } catch (err) {
-          el.scrollTop = topo;
-          el.scrollLeft = esquerda;
-        }
-      });
-    }
-    rolagemAntes = null;
-    rolagemDepois = null;
-  }
-
-  /*
-   * Quem sobe quando a página não rola: o contêiner mais externo que corta o
-   * que passa das bordas dele (como a lista dos Shorts). Se só o player
-   * subisse, esse contêiner cortaria o topo do vídeo. Sem contêiner assim,
-   * sobe o próprio player.
-   */
-  function quemSobe (caixa) {
-    let escolhido = caixa;
-    for (let n = paiDe(caixa); n && n !== document.body && n !== document.documentElement; n = paiDe(n)) {
-      const cs = getComputedStyle(n);
-      if (cs.position === 'fixed') break;
-      if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || (cs.clipPath && cs.clipPath !== 'none')) escolhido = n;
-    }
-    return escolhido;
-  }
-
-  /* Devolve o player e os cabeçalhos ao normal */
-  function devolverPlayer () {
-    mostrarCabecalhos();
-    if (!caixaMovida) return;
-    try {
-      caixaMovida.style.removeProperty('translate');
-      if (translateAnterior) caixaMovida.style.setProperty('translate', translateAnterior, prioridadeAnterior);
-    } catch (err) {
-      log('não consegui devolver o player ao lugar', err);
-    }
-    caixaMovida = null;
-  }
-
-  /*
-   * rolar = true: encaixe completo (ao apagar ou ao trocar de vídeo).
-   * Também ao voltar da pausa ou da tela cheia, que devolvem a rolagem.
-   * rolar = false: ao redimensionar a janela, esconde os cabeçalhos de novo e
-   * só sobe o player se o último encaixe precisou disso, sem rolar.
-   */
-  function encaixarNoTopo (rolar) {
-    devolverPlayer();
-    if (!OPCOES.encaixarNoTopo || SEM_ENCAIXE || centralizado || !apagado || !alvoValido(alvo) || fullscreenElement()) return;
-    if (!rolar && !encaixado) return;
-    const caixa = caixaDoPlayer(alvo);
-
-    if (rolar) {
-      encaixado = true;
-      usandoSubida = false;
-      const areas = areasDeRolagem(caixa);
-      /* Uma segunda rolagem (outro vídeo) guarda só o "depois": o "antes" é o do primeiro encaixe */
-      if (!rolagemAntes) rolagemAntes = fotoDaRolagem(areas);
-      rolarAteOTopo(caixa);
-      rolagemDepois = rolagemAntes.map(([el]) => [el, el.scrollTop, el.scrollLeft]);
-      /* Vigia o encaixe por um tempo, caso o site mexa na rolagem sozinho */
-      if (!reencaixando) {
-        guardaAte = performance.now() + GUARDA_ENCAIXE;
-        reencaixes = 0;
-      }
-    }
-    esconderCabecalhos(caixa);
-    if (!OPCOES.subirSeNaoRolar || (!rolar && !usandoSubida)) return;
-
-    /* A página não rolou o bastante: o player sobe até o topo */
-    const sobra = Math.round(caixa.getBoundingClientRect().top);
-    if (sobra <= 1) return;
-    const sobe = quemSobe(caixa);
-    const atual = getComputedStyle(sobe).translate;
-    if (atual && atual !== 'none' && !/^0(px)?( 0(px)?)?$/.test(atual.trim())) {
-      log('o player já usa translate: não vou movê-lo');
-      return;
-    }
-    translateAnterior = sobe.style.getPropertyValue('translate');
-    prioridadeAnterior = sobe.style.getPropertyPriority('translate');
-    sobe.style.setProperty('translate', '0 ' + (-sobra) + 'px', 'important');
-    caixaMovida = sobe;
-    usandoSubida = true;
-    log('player subiu ' + sobra + ' px', sobe);
-  }
-
-  /* Ao redimensionar a janela, o encaixe é refeito sem rolar (uma vez por quadro) */
-  function aoRedimensionar () {
-    if (!encaixado || encaixeAgendado) return;
-    encaixeAgendado = true;
-    requestAnimationFrame(() => {
-      encaixeAgendado = false;
-      if (apagado && !pausadoPeloVideo && !pausadoPelaTelaCheia && !foraDaTela) encaixarNoTopo(false);
-    });
-  }
-
   /* ------------------------------------------------------------ vídeo centralizado (⇧;) */
 
   /*
@@ -1232,7 +809,6 @@
    * lembrado.
    */
   let centralizado = false;
-  let centroApagouAsLuzes = false; /* o ⇧; apagou as luzes: ao desfazer, elas acendem */
   let caixaCentro = null;
   let proporcaoCentro = 16 / 9;
   let mudancasCentro = new Map(); /* elemento → Map(propriedade → [valor anterior, prioridade anterior]) */
@@ -1769,11 +1345,6 @@
   /* Centraliza o vídeo iluminado. Devolve false se não houver vídeo */
   function centralizar () {
     if (!apagado || !alvoValido(alvo)) return false;
-    /* O encaixe no topo (se ligado) é desfeito: o player vai para o meio */
-    devolverPlayer();
-    devolverRolagem();
-    encaixado = false;
-    usandoSubida = false;
     /* Um player embutido (iframe) já é o player inteiro, com os controles dentro */
     const candidatos = alvo.tagName === 'IFRAME' ? [alvo] : candidatosParaCentralizar(alvo);
     /* Confere o tamanho guardado (pode ter mudado em outra aba ou em outro site) */
@@ -1946,7 +1517,7 @@
       cantos.style.transform = 'translate(' + l + 'px,' + t + 'px)';
     }
     desenhoAnterior = [vw, vh, cor, l, t, 0, raio, w, h];
-    if (usaAmbiente) posicionarAmbiente(l, t, w, h, raio, vw, vh);
+    if (TRES_MODOS) posicionarAmbiente(l, t, w, h, raio, vw, vh);
   }
 
   let camada = null;
@@ -2078,8 +1649,8 @@
 
   /* O modo ambiente deve aparecer agora? */
   function querAmbiente () {
-    return usaAmbiente && ambienteLigado && apagado && centralizado && !centroEmTelaCheia &&
-      !pausadoPeloVideo && !pausadoPelaTelaCheia && !foraDaTela &&
+    return TRES_MODOS && ambienteLigado && apagado && centralizado && !centroEmTelaCheia &&
+      !pausadoPelaTelaCheia && !foraDaTela &&
       alvo instanceof HTMLVideoElement && Boolean(camada) && !fullscreenElement();
   }
 
@@ -2229,115 +1800,13 @@
    * Só o vídeo iluminado é escutado (pausa e reprodução). Enquanto ele está
    * pausado, a camada sai da página e nada é medido.
    */
-  let pausadoPeloVideo = false;
   let pausadoPelaTelaCheia = false;
-  let timerPausa = 0;
 
   /* O vídeo iluminado está pausado? (num player embutido, pelo último aviso dele) */
   function alvoPausado () {
     if (!alvo) return false;
     if (alvo.tagName === 'IFRAME') return quadrosTocando.get(alvo) === false;
     return Boolean(alvo.paused);
-  }
-
-  function aoPausarAlvo () {
-    /* Sem acenderAoPausar, a pausa não acende as luzes (vale também para os players embutidos) */
-    if (!OPCOES.acenderAoPausar || !apagado || pausadoPeloVideo) return;
-    ultimaPausa = performance.now();
-    clearTimeout(timerPausa);
-    timerPausa = setTimeout(() => {
-      timerPausa = 0;
-      if (!apagado || !alvoPausado()) return;
-      /* Arrastando a barra de progresso, o navegador pausa o vídeo durante o arrasto: espera soltar, senão o vídeo sairia de baixo do cursor */
-      if (ponteiroApertado || arrastandoBarra) {
-        pausaAdiada = true;
-        return;
-      }
-      entrarEmPausa();
-    }, ESPERA_PAUSA);
-  }
-
-  /* Modo Teatro em pausa: as luzes acendem e o vídeo (centralizado ou não) volta ao lugar */
-  function entrarEmPausa () {
-    pausadoPeloVideo = true;
-    foraDaTela = false;
-    noMiniplayer = false;
-    if (camada) camada.remove();
-    /* Com o vídeo centralizado, ele também volta ao lugar durante a pausa (e vai ao centro de novo ao continuar) */
-    descentralizar();
-    devolverPlayer();
-    devolverRolagem();
-    ligarCursor(false);
-    log('vídeo pausado: luzes acesas por enquanto');
-  }
-
-  /*
-   * Arrasto da barra de progresso: o navegador pausa o vídeo até soltar, e a
-   * pausa de verdade espera. Dois sinais: o botão do mouse (ou dedo) apertado
-   * (barras feitas pelo site; só com as luzes apagadas) e, nos controles
-   * nativos do navegador, que não deixam os cliques chegarem à página, um
-   * seeking colado na pausa (uma pausa sua, num clique, não tem seeking).
-   * Termina no play, ou em 20 s, se o vídeo não voltar a tocar.
-   */
-  let ponteiroApertado = false;
-  let pausaAdiada = false;
-  let arrastandoBarra = false;
-  let timerArrasto = 0;
-  let ultimaPausa = 0;
-  function aoBuscarAlvo () {
-    if (!apagado || pausadoPeloVideo || arrastandoBarra || !alvo || !alvo.paused) return;
-    if (performance.now() - ultimaPausa > 100) return;
-    arrastandoBarra = true;
-    clearTimeout(timerArrasto);
-    timerArrasto = setTimeout(fimDoArrasto, 20000);
-  }
-  function fimDoArrasto () {
-    clearTimeout(timerArrasto);
-    timerArrasto = 0;
-    arrastandoBarra = false;
-    if (!pausaAdiada) return;
-    pausaAdiada = false;
-    if (apagado && !pausadoPeloVideo && alvoPausado()) entrarEmPausa();
-  }
-  function aoApertarPonteiro () {
-    ponteiroApertado = true;
-  }
-  function aoSoltarPonteiro (event) {
-    /* O blur de qualquer elemento chega aqui na captura: só vale o da janela */
-    if (event && event.type === 'blur' && event.target !== window) return;
-    ponteiroApertado = false;
-    if (!pausaAdiada) return;
-    pausaAdiada = false;
-    /* Soltou e o vídeo continuou parado (não voltou a tocar sozinho): pausa de verdade */
-    clearTimeout(timerPausa);
-    timerPausa = setTimeout(() => {
-      timerPausa = 0;
-      if (apagado && !pausadoPeloVideo && alvoPausado()) entrarEmPausa();
-    }, ESPERA_PAUSA);
-  }
-
-  function aoContinuarAlvo () {
-    clearTimeout(timerPausa);
-    timerPausa = 0;
-    /* Voltou a tocar: o arrasto da barra acabou */
-    clearTimeout(timerArrasto);
-    timerArrasto = 0;
-    arrastandoBarra = false;
-    pausaAdiada = false;
-    if (!apagado || !pausadoPeloVideo) return;
-    pausadoPeloVideo = false;
-    /* Em tela cheia, as luzes continuam em pausa até sair dela */
-    if (pausadoPelaTelaCheia) {
-      sincronizarQuadro();
-      return;
-    }
-    encaixarNoTopo(true);
-    ultimoEstilo = '';
-    document.documentElement.appendChild(camada);
-    ligarCursor(true);
-    if (modoCentralizado() && !centralizado) centralizar();
-    atualizar();
-    log('vídeo continuou: luzes apagadas de novo');
   }
 
   /*
@@ -2352,17 +1821,10 @@
       foraDaTela = false;
       noMiniplayer = false;
       if (camada) camada.remove();
-      devolverPlayer();
-      devolverRolagem();
       ligarCursor(false);
       log('tela cheia: luzes em pausa');
     } else if (!cheia && pausadoPelaTelaCheia) {
       pausadoPelaTelaCheia = false;
-      if (pausadoPeloVideo) {
-        sincronizarQuadro();
-        return;
-      }
-      encaixarNoTopo(true);
       ultimoEstilo = '';
       document.documentElement.appendChild(camada);
       ligarCursor(true);
@@ -2376,11 +1838,6 @@
   function escutarPausa (el, ligar) {
     if (!(el instanceof HTMLMediaElement)) return;
     const metodo = ligar ? 'addEventListener' : 'removeEventListener';
-    if (OPCOES.acenderAoPausar) {
-      el[metodo]('pause', aoPausarAlvo);
-      el[metodo]('play', aoContinuarAlvo);
-      el[metodo]('seeking', aoBuscarAlvo);
-    }
     if (OPCOES.acenderAoTerminar) el[metodo]('ended', aoTerminarAlvo);
   }
 
@@ -2430,31 +1887,18 @@
     /* O cursor escondido estava no player antigo: volta, e some de novo no novo quando ficar parado */
     if (alvo !== el && (semCursorEm || semControlesEm)) esconderCursor(false);
     alvo = el;
-    /* Um vídeo novo começou durante a pausa: as luzes voltam, com um encaixe só */
-    const voltaDaPausa = pausadoPeloVideo;
-    clearTimeout(timerPausa);
-    timerPausa = 0;
-    pausadoPeloVideo = false;
     areaAoApagar = 0;
     raioAlvo = OPCOES.cantosRetos ? '0px' : raioDoAlvo(el); /* cantosRetos: o recorte da escuridão também fica reto */
     if (apagado && !pausadoPelaTelaCheia) cantosRetos(true); /* o vídeo iluminado mudou: tira os cantos do novo (e devolve os do antigo) */
     if (observadorTamanho) observadorTamanho.observe(el);
-    if (!pausadoPelaTelaCheia) {
-      encaixarNoTopo(true);
-      if (voltaDaPausa && camada) {
-        ultimoEstilo = '';
-        document.documentElement.appendChild(camada);
-        ligarCursor(true);
-      }
-    }
     sincronizarQuadro();
-    if ((centrarDeNovo || (voltaDaPausa && modoCentralizado() && !centralizado)) && !pausadoPelaTelaCheia) centralizar();
+    if (centrarDeNovo && !pausadoPelaTelaCheia) centralizar();
     log('vídeo iluminado', el);
   }
 
   function atualizar () {
     agendado = false;
-    if (!apagado || !camada || pausadoPeloVideo || pausadoPelaTelaCheia) return;
+    if (!apagado || !camada || pausadoPelaTelaCheia) return;
     /* Em tela cheia a camada fica escondida atrás do player: nada a medir */
     if (fullscreenElement()) return;
 
@@ -2506,15 +1950,11 @@
     if (fora !== foraDaTela) {
       foraDaTela = fora;
       if (fora && noMiniplayer) {
-        /* Miniplayer: tudo volta ao normal (cabeçalhos, player e rolagem, se ninguém a mexeu) */
-        devolverPlayer();
-        devolverRolagem();
         log('o vídeo encolheu (miniplayer): luzes acesas até ele voltar ao tamanho');
       } else if (fora) {
-        mostrarCabecalhos();
         log('o vídeo saiu da tela: luzes acesas até ele voltar');
       } else if (noMiniplayer) {
-        /* Voltou do miniplayer: encaixe completo no topo; a camada volta no próximo quadro, já medida */
+        /* Voltou do miniplayer: a camada volta no próximo quadro, já medida */
         noMiniplayer = false;
         /* Estava centralizado antes do miniplayer: volta para o centro */
         const voltarAoCentro = centroNoMiniplayer && modoCentralizado();
@@ -2524,30 +1964,13 @@
           return;
         }
         sincronizarQuadro();
-        encaixarNoTopo(true);
         agendar();
         log('o vídeo voltou ao tamanho: luzes apagadas de novo');
         return;
       } else {
-        if (encaixado) esconderCabecalhos(caixaDoPlayer(alvo));
         log('o vídeo voltou para a tela: luzes apagadas de novo');
       }
       sincronizarQuadro();
-    }
-
-    /* Vigia do encaixe: o vídeo saiu do topo sem você mexer (o site rolou a página sozinho) */
-    if (guardaAte && !fora && alvoValido(alvo)) {
-      if (performance.now() > guardaAte) {
-        guardaAte = 0;
-      } else if (reencaixes < 4 && Math.abs(caixaDoPlayer(alvo).getBoundingClientRect().top) > 1) {
-        reencaixes++;
-        reencaixando = true;
-        encaixarNoTopo(true);
-        reencaixando = false;
-        log('o site mexeu na rolagem logo depois do encaixe: encaixe refeito');
-        agendar();
-        return;
-      }
     }
 
     /* Parte do vídeo na tela, para o cursor sumir só em cima dele (num player embutido, quem cuida é o player) */
@@ -2556,20 +1979,20 @@
 
     if (fora) {
       if (camada.isConnected) camada.remove();
-      if (usaAmbiente) desligarAmbiente();
+      if (TRES_MODOS) desligarAmbiente();
       return;
     }
 
     const L = Math.round(l), T = Math.round(t), W = Math.round(w), H = Math.round(h);
     const estilo = L + ',' + T + ',' + W + ',' + H + ',' + raio + ',' + vw + ',' + vh + ',' + corDaEscuridao() +
-      (usaAmbiente ? ',' + querAmbiente() : '');
+      (TRES_MODOS ? ',' + querAmbiente() : '');
     if (estilo !== ultimoEstilo) {
       if (!ultimoEstilo) desenhoAnterior = [];
       desenharCamada(L, T, W, H, raio, vw, vh);
       ultimoEstilo = estilo;
     }
     if (!camada.isConnected) document.documentElement.appendChild(camada);
-    if (usaAmbiente) manterAmbiente();
+    if (TRES_MODOS) manterAmbiente();
   }
 
   /*
@@ -2761,7 +2184,8 @@
   /*
    * modo: 'fora' = cursor escondido na página inteira (mouse parado fora do
    * vídeo); 'video' = controles do player escondidos (mouse parado em cima do
-   * vídeo); false = tudo volta. Só mexe nas classes quando o estado muda: a
+   * vídeo); 'tudo' = os dois juntos (desde a v0.31, logo ao apagar as luzes,
+   * antes de o mouse se mexer); false = tudo volta. Só mexe nas classes quando o estado muda: a
    * cada movimento do mouse, nada é tocado na página.
    */
   function esconderCursor (modo) {
@@ -2771,6 +2195,20 @@
       return;
     }
     garantirEstiloCursor();
+    if (modo === 'tudo') {
+      if (!(semCursorEm && semCursorEm.isConnected && semCursorEm.classList.contains(CLASSE_SEM_CURSOR))) {
+        soltarCursor();
+        semCursorEm = document.documentElement;
+        semCursorEm.classList.add(CLASSE_SEM_CURSOR);
+      }
+      if (OPCOES.esconderControles && !(semControlesEm && semControlesEm.isConnected && semControlesEm.classList.contains(CLASSE_SEM_CONTROLES))) {
+        soltarControles();
+        semControlesEm = donoDoCursor();
+        semControlesEm.classList.add(CLASSE_SEM_CONTROLES);
+        esconderControles(true);
+      }
+      return;
+    }
     if (modo === 'fora') {
       soltarControles();
       if (semCursorEm && semCursorEm.isConnected && semCursorEm.classList.contains(CLASSE_SEM_CURSOR)) return;
@@ -2803,6 +2241,11 @@
    */
   function cursorConformePosicao () {
     if (!cursorLigado) return;
+    /* Desde a v0.31: ao apagar as luzes, o cursor some na hora, onde quer que esteja, até o mouse se mexer */
+    if (!posicaoMouse && OPCOES.esconderCursorFora) {
+      esconderCursor('tudo');
+      return;
+    }
     const parado = posicaoMouse ? Date.now() - ultimoMovimento : TEMPO_CURSOR;
     if (parado < TEMPO_CURSOR) {
       if (!timerCursor) timerCursor = setTimeout(conferirCursorParado, TEMPO_CURSOR - parado);
@@ -2845,15 +2288,7 @@
   function ligarOuvintes (ligar) {
     const metodo = ligar ? 'addEventListener' : 'removeEventListener';
     window[metodo]('scroll', aoRolar, { capture: true, passive: true });
-    for (const tipo of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
-      window[metodo](tipo, pararVigia, { capture: true, passive: true });
-    }
-    if (OPCOES.acenderAoPausar) {
-      window[metodo]('pointerdown', aoApertarPonteiro, { capture: true, passive: true });
-      for (const tipo of ['pointerup', 'pointercancel', 'blur']) window[metodo](tipo, aoSoltarPonteiro, { capture: true, passive: true });
-    }
     window[metodo]('resize', agendar, { passive: true });
-    window[metodo]('resize', aoRedimensionar, { passive: true });
     document[metodo]('fullscreenchange', agendar);
     document[metodo]('webkitfullscreenchange', agendar);
     document[metodo]('fullscreenchange', aoMudarTelaCheia);
@@ -2887,74 +2322,15 @@
   let ultimaInteracao = 0;
   let replayFeito = true;
   let videoVigiado = null;
-  const VOLUME_AO_TIRAR_MUDO = 0.5;
-  const mudoTiradoPorNos = new WeakSet(); /* vídeos de que o script tirou o mudo: só nesses o mudo volta, se o navegador recusar o som */
-  const somComToque = new WeakSet();     /* vídeos que receberam o som logo depois de um toque seu (o ;): o mudo não volta */
-  const VIGIA_MUDO = 3000;               // depois de tirar o mudo com um toque seu, tempo em que o mudo religado pelo site é tirado de novo, em ms
-  const MAX_MUDO_DO_SITE = 3;            // quantas vezes, no máximo, nesse tempo
-
-  /* Houve um toque seu agora há pouco? (o navegador só deixa ligar o som logo depois de um) */
-  function temToque () {
-    const ua = navigator.userActivation;
-    if (ua && typeof ua.isActive === 'boolean') return ua.isActive;
-    return Date.now() - ultimaInteracao < 1000;
-  }
-
   /*
-   * Alguns players guardam o próprio estado do mudo e o aplicam de novo logo
-   * depois do play. Por VIGIA_MUDO ms depois do ;, se o mudo voltar sem você
-   * mexer (sem tecla nem clique), o script o tira de novo (até MAX_MUDO_DO_SITE vezes).
+   * Desde a v0.31, o Modo Teatro só dá o play: o som (tirar o mudo) ficou com
+   * o Controle de Vídeo (K e espaço), e a opção tirarMudoAoAbrir saiu.
    */
-  function vigiarMudoDoSite (v) {
-    const inicio = Date.now();
-    let vezes = 0;
-    const aoMudarVolume = () => {
-      if (Date.now() - inicio > VIGIA_MUDO || ultimaInteracao > inicio || vezes >= MAX_MUDO_DO_SITE) {
-        v.removeEventListener('volumechange', aoMudarVolume);
-        return;
-      }
-      if (!v.muted && v.volume > 0) return;
-      vezes++;
-      log('o site ligou o mudo de novo: tirando', v);
-      v.muted = false;
-      if (v.volume === 0) v.volume = VOLUME_AO_TIRAR_MUDO;
-    };
-    v.addEventListener('volumechange', aoMudarVolume);
-    setTimeout(() => v.removeEventListener('volumechange', aoMudarVolume), VIGIA_MUDO + 100);
-  }
-
-  /*
-   * Play (e, com tirarMudoAoAbrir, sem mudo). semSom: a tentativa com som
-   * falhou (o navegador pausou ou recusou o vídeo que ligou o som sozinho):
-   * o mudo que o script tirou volta, e o vídeo toca no mudo.
-   */
-  function tocarVideo (v, semSom) {
-    if (!(v instanceof HTMLMediaElement) || v.ended) return;
-    if (!semSom) {
-      if (temToque()) somComToque.add(v);
-      else somComToque.delete(v);
-    }
-    /* Com um toque seu (o ;), o navegador deixa o som: a segunda tentativa também vai com som */
-    if (semSom && somComToque.has(v)) semSom = false;
-    if (semSom) {
-      if (mudoTiradoPorNos.has(v)) v.muted = true;
-    } else if (OPCOES.tirarMudoAoAbrir && (v.muted || v.volume === 0)) {
-      v.muted = false;
-      if (v.volume === 0) v.volume = VOLUME_AO_TIRAR_MUDO;
-      mudoTiradoPorNos.add(v);
-      log('apagou: mudo desligado', v);
-      if (somComToque.has(v)) vigiarMudoDoSite(v);
-    }
-    if (!v.paused) return;
+  function tocarVideo (v) {
+    if (!(v instanceof HTMLMediaElement) || v.ended || !v.paused) return;
     try {
       const p = v.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch((err) => {
-          log('o navegador não deixou tocar', err);
-          /* Recusou com som: tenta no mudo, que o navegador sempre deixa */
-          if (!semSom && mudoTiradoPorNos.has(v) && !v.muted && !somComToque.has(v)) tocarVideo(v, true);
-        });
-      }
+      if (p && typeof p.catch === 'function') p.catch((err) => log('o navegador não deixou tocar', err));
     } catch (err) { log('o navegador não deixou tocar', err); }
   }
 
@@ -2965,13 +2341,13 @@
     window.addEventListener('keydown', marcar, { capture: true, passive: true });
   }
 
-  function darPlay (semSom) {
+  function darPlay () {
     if (!alvo || !apagado) return;
     if (alvo.tagName === 'IFRAME') {
-      enviarAoQuadro(alvo, { tipo: 'tocar', semSom: Boolean(semSom) });
+      enviarAoQuadro(alvo, { tipo: 'tocar' });
       return;
     }
-    tocarVideo(alvo, semSom);
+    tocarVideo(alvo);
   }
 
   /* Pausa logo depois de apagar, sem tecla nem clique seu: play de novo (uma vez) */
@@ -2979,8 +2355,7 @@
     if (replayFeito || !apagado || Date.now() - apagouEm > VIGIA_PLAY || ultimaInteracao > apagouEm) return;
     replayFeito = true;
     log('pausado logo depois de apagar: play de novo');
-    /* O navegador pausa o vídeo que liga o som sem um toque seu: a segunda tentativa vai no mudo */
-    darPlay(true);
+    darPlay();
   }
 
   /* Pausa o vídeo (num player embutido, pede a pausa ao script de dentro dele) */
@@ -3013,7 +2388,6 @@
     }
     if (!camada) criarCamada();
     apagado = true;
-    pausadoPeloVideo = false;
     pausadoPelaTelaCheia = false;
     foraDaTela = false;
     noMiniplayer = false;
@@ -3034,19 +2408,10 @@
   function acender () {
     descentralizar();
     anguloCentro = 0;
-    centroApagouAsLuzes = false;
     apagado = false;
     ligarOuvintes(false);
-    clearTimeout(timerPausa);
-    timerPausa = 0;
     clearTimeout(timerFim);
     timerFim = 0;
-    ponteiroApertado = false;
-    pausaAdiada = false;
-    arrastandoBarra = false;
-    clearTimeout(timerArrasto);
-    timerArrasto = 0;
-    pausadoPeloVideo = false;
     pausadoPelaTelaCheia = false;
     foraDaTela = false;
     noMiniplayer = false;
@@ -3057,12 +2422,8 @@
     if (videoVigiado) videoVigiado.removeEventListener('pause', aoPausarDepoisDeApagar);
     videoVigiado = null;
     replayFeito = true;
-    devolverPlayer();
-    devolverRolagem();
-    encaixado = false;
-    usandoSubida = false;
     alvo = null;
-    if (usaAmbiente) desligarAmbiente();
+    if (TRES_MODOS) desligarAmbiente();
     if (camada) camada.remove();
   }
 
@@ -3519,14 +2880,12 @@
 
   /* ⇧; : vale o caractere : digitado com Shift (sem ⌘, ⌃ ou ⌥) */
   function ehAtalhoDoCentro (event, semOutras) {
-    const ligado = OPCOES.tresModos || (OPCOES.centralizarSempre ? OPCOES.modoAmbiente : OPCOES.centralizarComShift);
-    return ligado && semOutras && event.shiftKey && event.key === ':';
+    return semOutras && event.shiftKey && event.key === ':';
   }
 
-  /* ⇧;: desde a v0.17, troca o fundo (preto ou ambiente); com centralizarSempre desligado, liga e desliga o centro */
+  /* ⇧;: passa para o próximo dos três modos */
   function atalhoComShift (preferido) {
-    if (TRES_MODOS) return ciclarModo(preferido);
-    return OPCOES.centralizarSempre ? alternarAmbiente(preferido) : alternarCentro(preferido);
+    return ciclarModo(preferido);
   }
 
   function guardarEscolha (valor) {
@@ -3598,12 +2957,6 @@
       return false;
     }
     suspensoNestaAba = false;
-    /* Modo Teatro em pausa (vídeo parado, luzes acesas por enquanto): o ; volta ao teatro e dá o play, em vez de desligar */
-    if (apagado && pausadoPeloVideo && !pausadoPelaTelaCheia) {
-      aoContinuarAlvo();
-      tocarAoApagar();
-      return true;
-    }
     if (apagado) {
       const iluminado = alvo;
       guardarEscolha(false);
@@ -3613,14 +2966,12 @@
       return true;
     }
     /* Confere o modo e o fundo no AdGuard (a resposta pode chegar depois e ajustar o centro ou o fundo) */
-    lerModo();
-    lerAmbiente();
     lerModos();
     if (apagar(preferido)) {
       guardarEscolha(true);
       /* No modo centralizado (desde a v0.17, o padrão), o vídeo já vai para o meio */
       const noCentro = modoCentralizado() && centralizar();
-      mostrarAviso(TRES_MODOS ? avisoDoModo(noCentro || !modoCentralizado()) : noCentro ? avisoDoCentro() : 'Modo Teatro');
+      mostrarAviso(avisoDoModo(noCentro || !modoCentralizado()));
       return true;
     }
     if (apagaSozinho()) {
@@ -3632,7 +2983,7 @@
     return false;
   }
 
-  /* Aviso do modo atual (com tresModos); noLugarCerto = false: o vídeo não pôde ir para o meio, e as luzes apagaram com ele no lugar */
+  /* Aviso do modo atual; noLugarCerto = false: o vídeo não pôde ir para o meio, e as luzes apagaram com ele no lugar */
   const NOME_DO_MODO = { comum: 'Modo Comum', centralizado: 'Modo Centralizado', ambiente: 'Modo Ambiente' };
   function avisoDoModo (noLugarCerto) {
     if (noLugarCerto === false) return NOME_DO_MODO.comum;
@@ -3641,7 +2992,7 @@
   }
 
   /*
-   * ⇧; (desde a v0.28, com tresModos): passa para o próximo modo, em ciclo:
+   * ⇧; (desde a v0.28): passa para o próximo modo, em ciclo:
    * comum → centralizado → ambiente → comum. O modo fica lembrado, o mesmo em
    * todos os sites. Com as luzes apagadas, a tela muda na hora e o aviso mostra
    * o ícone do modo novo. Com as luzes acesas, o ⇧; apaga, como o ;, já no
@@ -3663,92 +3014,8 @@
     }
     suspensoNestaAba = false;
     ajustarAoModo();
-    mostrarAviso(avisoDoModo(modoCentralizado() ? centralizado || pausadoPeloVideo : true));
+    mostrarAviso(avisoDoModo(modoCentralizado() ? centralizado : true));
     log('modo: ' + novo);
-    return true;
-  }
-
-  /* Aviso do vídeo que acabou de ir para o meio: o nome do fundo */
-  function avisoDoCentro () {
-    if (!usaAmbiente || !ambienteLigado) return 'Vídeo Centralizado';
-    return alvo instanceof HTMLVideoElement ? 'Modo Ambiente' : 'Modo Ambiente Indisponível';
-  }
-
-  /*
-   * ⇧; (desde a v0.17): troca o fundo em volta do vídeo centralizado, entre o
-   * preto e o modo ambiente, e a escolha fica lembrada em todos os sites. Com
-   * as luzes apagadas, o fundo muda na hora ("Modo Ambiente" ao ligar; ao
-   * voltar ao preto, nada aparece). Com as luzes acesas, o ⇧; apaga, como o
-   * ;, já com o outro fundo. preferido: o player embutido em que você
-   * apertou ⇧;.
-   */
-  function alternarAmbiente (preferido) {
-    if (OPCOES.bloquearEmTelaCheia && emTelaCheia()) {
-      mostrarAviso(AVISO_TELA_CHEIA);
-      return false;
-    }
-    if (!apagado) {
-      const antes = ambienteLigado;
-      guardarAmbiente(!antes);
-      if (alternar(preferido)) return true;
-      /* Nada apagou (nenhum vídeo): o fundo fica como estava */
-      guardarAmbiente(antes);
-      return false;
-    }
-    guardarAmbiente(!ambienteLigado);
-    ultimoEstilo = '';
-    agendar();
-    if (!ambienteLigado) {
-      esconderAvisoDasLuzes();
-    } else if (!(alvo instanceof HTMLVideoElement)) {
-      mostrarAviso('Modo Ambiente Indisponível');
-    } else {
-      mostrarAviso('Modo Ambiente');
-    }
-    log('fundo: ' + (ambienteLigado ? 'ambiente' : 'preto'));
-    return true;
-  }
-
-  /*
-   * Liga e desliga o vídeo centralizado. preferido: o player embutido em que
-   * você apertou ⇧;. Se as luzes estavam acesas, o ⇧; as apaga, e desfazer o
-   * centro as acende de novo; se já estavam apagadas, continuam apagadas.
-   * O ⇧; também troca o modo lembrado (centralizado ou normal), para todos
-   * os sites.
-   */
-  function alternarCentro (preferido) {
-    if (OPCOES.bloquearEmTelaCheia && emTelaCheia()) {
-      mostrarAviso(AVISO_TELA_CHEIA);
-      return false;
-    }
-    if (centralizado) {
-      const acenderJunto = centroApagouAsLuzes;
-      centroApagouAsLuzes = false;
-      anguloCentro = 0;
-      guardarModo(false);
-      descentralizar();
-      if (acenderJunto) acender();
-      else agendar();
-      esconderAvisoDasLuzes();
-      return true;
-    }
-    suspensoNestaAba = false;
-    let apagouAgora = false;
-    if (!apagado) {
-      if (!apagar(preferido)) {
-        mostrarAviso('Nenhum Vídeo Encontrado');
-        return false;
-      }
-      apagouAgora = true;
-    }
-    if (!centralizar()) {
-      if (apagouAgora) acender();
-      mostrarAviso('Nenhum Vídeo Encontrado');
-      return false;
-    }
-    centroApagouAsLuzes = apagouAgora;
-    guardarModo(true);
-    mostrarAviso('Vídeo Centralizado');
     return true;
   }
 
@@ -3829,16 +3096,13 @@
     if (quadroAvisado && quadroAvisado !== atual) {
       enviarAoQuadro(quadroAvisado, { tipo: 'luzes', apagadas: false, cursor: false });
     }
-    if (atual) enviarAoQuadro(atual, { tipo: 'luzes', apagadas: true, cursor: !pausadoPeloVideo && !pausadoPelaTelaCheia && !foraDaTela });
+    if (atual) enviarAoQuadro(atual, { tipo: 'luzes', apagadas: true, cursor: !pausadoPelaTelaCheia && !foraDaTela });
     quadroAvisado = atual;
   }
 
   function aoQuadroTocar (quadro) {
     quadrosTocando.set(quadro, true);
-    if (quadro === alvo) {
-      aoContinuarAlvo();
-      return;
-    }
+    if (quadro === alvo) return;
     if (apagado) {
       if (OPCOES.trocarParaVideoNovo && podeTrocarPara(quadro)) {
         definirAlvo(quadro);
@@ -3862,10 +3126,7 @@
       aoQuadroTocar(quadro);
     } else if (dados.tipo === 'pausado') {
       quadrosTocando.set(quadro, false);
-      if (quadro === alvo) {
-        aoPausarAlvo();
-        if (OPCOES.tocarAoAbrir) aoPausarDepoisDeApagar();
-      }
+      if (quadro === alvo && OPCOES.tocarAoAbrir) aoPausarDepoisDeApagar();
     } else if (dados.tipo === 'terminou') {
       /* O vídeo do player embutido chegou ao fim (acenderAoTerminar) */
       quadrosTocando.set(quadro, false);
@@ -3873,7 +3134,7 @@
     } else if (dados.tipo === 'tecla' || dados.tipo === 'centro') {
       const naTela = grandeOBastante(quadro) && visibleArea(quadro) > 0;
       if (dados.tipo === 'centro') {
-        if (OPCOES.tresModos || (OPCOES.centralizarSempre ? OPCOES.modoAmbiente : OPCOES.centralizarComShift)) atalhoComShift(naTela ? quadro : null);
+        atalhoComShift(naTela ? quadro : null);
       } else {
         alternar(naTela ? quadro : null);
       }
@@ -3930,49 +3191,10 @@
     };
     const escutandoPausa = new WeakSet();
 
-    /*
-     * Pausado só quando nenhum vídeo grande do quadro continua tocando (por
-     * exemplo, um anúncio). Com o botão do mouse apertado (arrasto da barra de
-     * progresso, que pausa o vídeo até soltar), espera soltar para avisar.
-     */
-    let ponteiroAqui = false;
-    let pausaAdiadaAqui = false;
-    let arrastandoAqui = false;
-    let ultimaPausaAqui = 0;
+    /* Pausado só quando nenhum vídeo grande do quadro continua tocando (por exemplo, um anúncio) */
     function aoPausarAqui () {
-      ultimaPausaAqui = performance.now();
-      if (ponteiroAqui || arrastandoAqui) {
-        pausaAdiadaAqui = true;
-        return;
-      }
       if (!videosGrandes().some(isPlaying)) avisarPagina('pausado');
     }
-    function aoMexerNoPonteiroAqui (event) {
-      if (event.type === 'blur' && event.target !== window) return;
-      ponteiroAqui = event.type === 'pointerdown';
-      if (!ponteiroAqui && pausaAdiadaAqui) {
-        pausaAdiadaAqui = false;
-        setTimeout(aoPausarAqui, ESPERA_PAUSA);
-      }
-    }
-    /* Controles nativos: a pausa do arrasto vem colada num seeking; vale até o play (ou 20 s) */
-    function aoBuscarAqui (event) {
-      if (arrastandoAqui || !event.target.paused || performance.now() - ultimaPausaAqui > 100) return;
-      arrastandoAqui = true;
-      setTimeout(() => {
-        if (!arrastandoAqui) return;
-        arrastandoAqui = false;
-        if (pausaAdiadaAqui) {
-          pausaAdiadaAqui = false;
-          aoPausarAqui();
-        }
-      }, 20000);
-    }
-    function aoTocarDepoisAqui () {
-      arrastandoAqui = false;
-      pausaAdiadaAqui = false;
-    }
-    let ouvindoPonteiroAqui = false;
 
     /* Fim do vídeo (acenderAoTerminar): avisa quando nenhum vídeo grande do quadro continua tocando */
     function aoTerminarAqui () {
@@ -3984,17 +3206,7 @@
       vistosAqui.add(v);
       if (!escutandoPausa.has(v)) {
         escutandoPausa.add(v);
-        if (!ouvindoPonteiroAqui && OPCOES.acenderAoPausar) {
-          ouvindoPonteiroAqui = true;
-          for (const tipo of ['pointerdown', 'pointerup', 'pointercancel', 'blur']) {
-            window.addEventListener(tipo, aoMexerNoPonteiroAqui, { capture: true, passive: true });
-          }
-        }
         v.addEventListener('pause', aoPausarAqui);
-        if (OPCOES.acenderAoPausar) {
-          v.addEventListener('seeking', aoBuscarAqui);
-          v.addEventListener('play', aoTocarDepoisAqui);
-        }
         if (OPCOES.acenderAoTerminar) v.addEventListener('ended', aoTerminarAqui);
       }
       avisarPagina('tocando');
@@ -4068,7 +3280,7 @@
         const v = grandes.find(isPlaying) || grandes[0];
         if (!v) return;
         log('a página pediu o play', v);
-        tocarVideo(v, Boolean(dados.semSom));
+        tocarVideo(v);
         return;
       }
       if (dados.tipo !== 'luzes') return;
@@ -4087,9 +3299,7 @@
       /* Vídeo que já tocava antes de o script chegar: a reserva do AdGuard passa a importar */
       if (Array.from(document.getElementsByTagName('video')).some(isPlaying)) {
         if (reservaPendente) lerReserva();
-        if (usaModoAntigo) lerModoUmaVez();
-        if (usaAmbienteAntigo) lerAmbienteUmaVez();
-        if (TRES_MODOS) lerModosUmaVez();
+        lerModosUmaVez();
       }
       if (apagaSozinho()) apagarSeJaTocando();
     };
