@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Controle de Vídeo
 // @namespace    controle-de-video
-// @version      0.39
-// @description  Atalhos de teclado para velocidade, avanço e retrocesso (de 10 s ou de um quadro), posição, rotação em tela cheia (Z/X ou ⇧←/⇧→), progresso fixo na tela, Picture in Picture, tela cheia nativa, vídeo com 90% a 10% da tela cheia, de 10 em 10% (⇧↑ diminui e ⇧↓ aumenta; o tamanho escolhido fica salvo e vale na próxima tela cheia), espaço (reproduzir/pausar) e ← → (10 s) em todos os sites quando não atrapalham o site, avisos dentro do vídeo, cursor escondido depois de 0,5 s parado em cima de qualquer vídeo, ⇧M (lembrar ou não o mudo), ⇧R (repetir trecho), ⇧C (capturar quadro), ⇧+ e ⇧- (zoom em tela cheia, com arrasto) e mudo em vídeos HTML5. No modo normal, a velocidade escolhida fica salva (um valor só, para todos os sites) e vale para os próximos vídeos. Nos sites escolhidos, usa um modo alternativo com os atalhos com Shift (sem Picture in Picture), em que a velocidade muda de 0,25x em 0,25x e não fica salva (cada vídeo começa como o site quiser), e o mudo fica sempre salvo num valor só para todos os sites desse modo. Funciona também nos players embutidos de outros sites (iframes).
+// @version      0.40
+// @description  Atalhos de teclado para velocidade, volume (↑ ↓, de 10 em 10%, lembrado em todos os sites), avanço e retrocesso (de 10 s ou de um quadro), posição, rotação em tela cheia (Z/X ou ⇧←/⇧→), progresso fixo na tela, Picture in Picture, tela cheia nativa, vídeo com 90% a 10% da tela cheia, de 10 em 10% (⇧↑ diminui e ⇧↓ aumenta; o tamanho escolhido fica salvo e vale na próxima tela cheia), espaço (reproduzir/pausar) e ← → (10 s) em todos os sites quando não atrapalham o site, avisos dentro do vídeo, cursor escondido depois de 0,5 s parado em cima de qualquer vídeo, ⇧M (lembrar ou não o mudo), ⇧R (repetir trecho), ⇧C (capturar quadro), ⇧+ e ⇧- (zoom em tela cheia, com arrasto) e mudo em vídeos HTML5. No modo normal, a velocidade escolhida fica salva (um valor só, para todos os sites) e vale para os próximos vídeos. Nos sites escolhidos, usa um modo alternativo com os atalhos com Shift (sem Picture in Picture), em que a velocidade muda de 0,25x em 0,25x e não fica salva (cada vídeo começa como o site quiser), e o mudo fica sempre salvo num valor só para todos os sites desse modo. Funciona também nos players embutidos de outros sites (iframes).
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        *://*/*
 // @grant        GM_getValue
@@ -15,7 +15,7 @@
 // ==/UserScript==
 
 /*
- * Controle de Vídeo, versão 0.39
+ * Controle de Vídeo, versão 0.40
  * Reescrita enxuta, inspirada no h5player (https://github.com/xxxily/h5player).
  *
  * Modo normal (todos os sites, menos os da lista do modo alternativo):
@@ -37,6 +37,10 @@
  *          atrapalham o site: com um vídeo grande na tela e sem o foco num
  *          botão, link, campo, barra ou outro controle da página (opção
  *          setasPulam10s). No modo alternativo, elas já eram assim
+ *   ↑ ↓    Aumentar e diminuir o volume de 10 em 10% (desde a v0.40, nos dois
+ *          modos; segurar repete), com as mesmas regras das setas laterais.
+ *          Com o vídeo mudo, o ↑ tira o mudo e o ↓ não faz nada. O volume fica lembrado, um só
+ *          para todos os sites, e cada vídeo novo começa nele (opção setasVolume)
  *   Espaço O mesmo que o K (desde a v0.22), só quando não atrapalha o site:
  *          com um vídeo grande na tela (não as prévias pequenas) e sem o foco
  *          num botão, link, campo ou outro controle da página, onde o espaço
@@ -258,6 +262,7 @@
     fTelaCheiaDoSite: true, // F (modo normal) abre e fecha a tela cheia, no modo escolhido com ⇧F (de início, a do site); false = o F fica com o site
     esconderCursorEmTelaCheia: true, // com um vídeo em tela cheia (de qualquer jeito: F, botão do site, duplo clique), o cursor do mouse some na hora; mexer o mouse traz o cursor de volta, e ele some de novo depois de 0,5 s parado. Ao sair da tela cheia, volta ao normal (false = o cursor fica como o site quiser)
     esconderCursorSobreVideo: true, // fora da tela cheia também: o cursor some depois de 0,5 s parado em cima de qualquer vídeo (o vídeo e os controles do site em volta); mexer o mouse traz o cursor de volta. Prévias pequenas, como as miniaturas do YouTube, não contam (false = o cursor fica como o site quiser)
+    setasVolume: true, // ↑ e ↓ (desde a v0.40), nos dois modos: aumentam e diminuem o volume de 10 em 10% ("Volume: 70%"), com as mesmas regras do espaço e das setas laterais (vídeo grande na tela e foco fora de botões, campos e barras; no MEGA ficam com o site). O volume fica lembrado, um só para todos os sites, e cada vídeo novo começa nele (false = as setas ficam com o site)
     setasPulam10s: true, // modo normal: ← e → voltam e avançam 10 s (segurar repete), como o espaço, só com um vídeo grande na tela e sem o foco num botão, link, campo, barra ou outro controle da página; senão, seguem para o site (false = as setas ficam sempre com o site). No modo alternativo, as setas já faziam isso
     avisoNoVideo: true, // os avisos aparecem dentro do vídeo em que você agiu, a 24 px do canto superior esquerdo da imagem; sem vídeo, ou com a imagem pequena, ficam a 40 px do canto da janela (false = sempre a 40 px do canto da janela, como até a v0.36)
     legendasEmTelaCheiaNativa: true, // na tela cheia nativa só com a imagem (sem os controles), as legendas que o próprio site desenha por cima do vídeo (YouTube, video.js, Plyr, JW Player, Shaka) continuam visíveis; antes da v0.18 elas sumiam junto com os controles (false = somem, como na v0.17)
@@ -459,6 +464,25 @@
   }
 
   /*
+   * Volume salvo (↑ e ↓, desde a v0.40): um só para todos os sites e os dois
+   * modos (chave sem o site no AdGuard; a cópia no localStorage é do site da
+   * aba). null = nada salvo (o script não mexe no volume). Só o volume (0 a 1):
+   * o mudo continua sendo do M e da memória do ⇧M.
+   */
+  const CHAVE_VOLUME = 'controle-de-video:volume';
+  const CHAVE_GM_VOLUME = 'volume';
+  const lerVolume = (bruto) => { const n = parseFloat(bruto); return n >= 0 && n <= 1 ? Math.round(n * 10) / 10 : null; };
+  let volumeSalvo = null;
+  let volumeMudou = false; /* true depois de um ↑ ou ↓: a leitura atrasada não sobrescreve */
+
+  function salvarVolume (vol) {
+    if (!OPCOES.setasVolume) return;
+    volumeSalvo = Math.round(vol * 10) / 10;
+    volumeMudou = true;
+    gravarSalvo(CHAVE_GM_VOLUME, CHAVE_VOLUME, String(volumeSalvo));
+  }
+
+  /*
    * Progresso fixo (V) ligado ou desligado, para todos os sites (chave sem o
    * site no AdGuard); a cópia no localStorage é do site da aba.
    */
@@ -553,6 +577,14 @@
         const antes = mudoSalvo;
         mudoSalvo = lerMudo(valor);
         if (antes !== mudoSalvo) reaplicarSalvos(undefined, antes);
+      }));
+    }
+    if (OPCOES.setasVolume) {
+      volumeSalvo = lerVolume(lerSalvo(CHAVE_GM_VOLUME, CHAVE_VOLUME, (valor) => {
+        if (volumeMudou) return;
+        const antes = volumeSalvo;
+        volumeSalvo = lerVolume(valor);
+        if (volumeSalvo !== null && volumeSalvo !== antes) reaplicarVolume(antes);
       }));
     }
     if (OPCOES.progressoFixo) lerProgressoLigado();
@@ -887,7 +919,7 @@
    * nome do aviso e o que o leitor de tela lê.
    */
   const ICONE_DO_ESTADO = { 'Mudo': '🔇', 'Som': '🔊', 'Pausado': '⏸', 'Reproduzindo': '⏵', 'Tela Cheia': '⛶', 'Picture in Picture': '⧉', 'Script Ativado': '⏻' };
-  const ICONE_DO_VALOR = [['Velocidade: ', '⏩ '], ['Avanço: ', '↻ '], ['Retrocesso: ', '↺ '], ['Posição: ', '⌖ '], ['Tamanho: ', '▣ '], ['Rotação: ', '◇ '], ['Tela Cheia: ', '⛶ '], ['Progresso: ', '']]; /* o progresso aparece só com os números, sem setinha */
+  const ICONE_DO_VALOR = [['Velocidade: ', '⏩ '], ['Avanço: ', '↻ '], ['Retrocesso: ', '↺ '], ['Posição: ', '⌖ '], ['Tamanho: ', '▣ '], ['Volume: ', '🔊 '], ['Rotação: ', '◇ '], ['Tela Cheia: ', '⛶ '], ['Progresso: ', '']]; /* o progresso aparece só com os números, sem setinha */
 
   /*
    * Erros: o ícone do recurso e um ponto de exclamação (ou de interrogação, quando
@@ -2211,7 +2243,10 @@
     if (btn) btn.click();
     if (isSilent(media)) {
       media.muted = false;
-      if (media.volume === 0) media.volume = MUTE_RESTORE_VOLUME;
+      if (media.volume === 0) {
+        media.volume = MUTE_RESTORE_VOLUME;
+        if (volumeSalvo === 0) salvarVolume(MUTE_RESTORE_VOLUME); /* o volume salvo em 0% não deixa o próximo vídeo mudo de novo */
+      }
     }
     log('play pelo K: mudo desligado', media);
     return true;
@@ -2234,11 +2269,77 @@
 
     if (wantSound) {
       media.muted = false;
-      if (media.volume === 0) media.volume = MUTE_RESTORE_VOLUME;
+      if (media.volume === 0) {
+        media.volume = MUTE_RESTORE_VOLUME;
+        if (volumeSalvo === 0) salvarVolume(MUTE_RESTORE_VOLUME); /* o volume salvo em 0% não deixa o próximo vídeo mudo de novo */
+      }
     } else {
       media.muted = true;
     }
     tip();
+  }
+
+  /*
+   * ↑ e ↓ (desde a v0.40): volume de 10 em 10%, de 0% a 100%. Com o vídeo sem
+   * som (mudo), o ↑ tira o mudo e sobe a partir de 0%. No YouTube, usa o
+   * próprio player (setVolume), quando ele está ao alcance do script, para a
+   * barra de volume do site acompanhar; senão, muda o volume do vídeo direto.
+   */
+  function playerDoYouTube (media) {
+    if (!IS_YOUTUBE) return null;
+    const p = media.closest('.html5-video-player');
+    return p && typeof p.setVolume === 'function' ? p : null;
+  }
+
+  function definirVolume (media, vol) {
+    const yt = playerDoYouTube(media);
+    if (yt) {
+      try {
+        yt.setVolume(Math.round(vol * 100));
+        if (vol > 0 && typeof yt.unMute === 'function' && media.muted) yt.unMute();
+      } catch (err) { log('o player do YouTube recusou o volume', err); }
+    }
+    if (Math.abs(media.volume - vol) > 0.005) media.volume = vol;
+    if (vol > 0 && media.muted) media.muted = false;
+  }
+
+  function mudarVolume (media, direcao) {
+    if (media.muted) {
+      /* Mudo: o ↓ não mexe (nem no volume salvo); o ↑ tira o mudo no volume que o vídeo já tinha (0% vira 10%) */
+      if (direcao < 0) {
+        showTip('Mudo');
+        return;
+      }
+      const vol = Math.max(0.1, Math.round(media.volume * 10) / 10);
+      definirVolume(media, vol);
+      salvarVolume(vol);
+      salvarMudo(false); /* com a memória do ⇧M ligada, o som fica guardado */
+      showTip('Volume: ' + Math.round(vol * 100) + '%');
+      return;
+    }
+    const atual = Math.round(media.volume * 10) / 10;
+    const novo = Math.max(0, Math.min(1, Math.round((atual + direcao * 0.1) * 10) / 10));
+    if (novo !== atual) definirVolume(media, novo);
+    salvarVolume(novo);
+    showTip('Volume: ' + Math.round(novo * 100) + '%');
+  }
+
+  /* Vídeo novo: recebe o volume salvo (sem aviso; o mudo não muda) */
+  function aplicarVolumeSalvo (v) {
+    if (!OPCOES.setasVolume || volumeSalvo === null || (IS_MEGA && !megaVideoPrincipal(v))) return;
+    if (Math.abs(v.volume - volumeSalvo) < 0.005) return;
+    definirVolume(v, volumeSalvo);
+    log('volume salvo aplicado', volumeSalvo, v);
+  }
+
+  /* A resposta do AdGuard chegou depois: vale para os vídeos que já começaram com o volume de antes */
+  function reaplicarVolume (antes) {
+    if (!enabled) return;
+    for (const v of document.getElementsByTagName('video')) {
+      if (!fontesVistas.has(v) || v.ended) continue;
+      if (antes !== null && Math.abs(v.volume - antes) > 0.005) continue; /* você (ou o site) mudou nesse meio-tempo */
+      aplicarVolumeSalvo(v);
+    }
   }
 
   /* --- F: tela cheia no player do site */
@@ -3353,6 +3454,16 @@
     PLAIN_NORMAL.ArrowLeft = { repeat: true, naTela: true, soComFocoLivre: true, run: (m) => seek(m, -SEEK_STEP) };
     PLAIN_NORMAL.ArrowRight = { repeat: true, naTela: true, soComFocoLivre: true, run: (m) => seek(m, SEEK_STEP) };
   }
+  /*
+   * ↑ e ↓ (desde a v0.40, nos dois modos): volume, com as mesmas regras do
+   * espaço. No YouTube, o script age antes do site (o site anda de 5 em 5%).
+   */
+  const SETAS_DO_VOLUME = {};
+  if (OPCOES.setasVolume && !noSite(SITES_COM_SETAS_PROPRIAS)) {
+    SETAS_DO_VOLUME.ArrowUp = { repeat: true, naTela: true, soComFocoLivre: true, run: (m) => mudarVolume(m, 1) };
+    SETAS_DO_VOLUME.ArrowDown = { repeat: true, naTela: true, soComFocoLivre: true, run: (m) => mudarVolume(m, -1) };
+  }
+  Object.assign(PLAIN_NORMAL, SETAS_DO_VOLUME);
   if (OPCOES.progressoFixo) PLAIN_NORMAL.v = { repeat: false, run: (m) => alternarProgressoFixo(m) }; /* V: liga e desliga, no modo escolhido */
   if (OPCOES.girarVideo) {
     /* Só em tela cheia; fora dela, a tecla segue para o site */
@@ -3435,6 +3546,7 @@
     Comma: { repeat: false, naTela: true, run: PLAIN_KEYS.a.run },
     Period: { repeat: false, naTela: true, run: PLAIN_KEYS.d.run }
   };
+  Object.assign(PLAIN_ALT, SETAS_DO_VOLUME);
   if (OPCOES.progressoFixo) PLAIN_ALT.KeyV = { repeat: false, naTela: true, depoisDeG: false, run: (m) => alternarProgressoFixo(m) };
   const TEMPO_COMBINACAO_G = 1500; /* ms em que um F, M ou V depois de um G fica com o site */
   let ultimoG = 0;
@@ -3593,6 +3705,7 @@
     medirQuadros(v);
 
     const mudouMudo = aplicarMudoSalvo(v);
+    aplicarVolumeSalvo(v);
 
     let rate = v.playbackRate;
     if (segurando && segurando.ativo && segurando.media === v) {
