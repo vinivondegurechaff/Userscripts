@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Modo Teatro
 // @namespace    modo-teatro
-// @version      0.31
-// @description  Escurece a página em volta do vídeo que está tocando, como a extensão Turn Off the Lights, e põe o vídeo no meio da janela. ; (ponto e vírgula) apaga as luzes com o vídeo centralizado, com 90% do tamanho da tela cheia, e acende de novo (o vídeo sempre toca ao apagar; o som fica como o site deixou); com o vídeo centralizado, ⇧↓ e ⇧↑ aumentam e diminuem de 10% em 10%, de 10% a 100%, e ⇧← e ⇧→ giram o vídeo 90°; Esc também acende (com o vídeo no miniplayer, o Esc fica com o site, que fecha o miniplayer). Com o vídeo fora da tela ou no miniplayer, as luzes acendem até ele voltar. Três modos, que o ⇧; alterna (e ficam lembrados, os mesmos em todos os sites): comum (luzes apagadas com o vídeo no lugar), centralizado (vídeo no meio, fundo preto) e ambiente (no meio, com as cores do vídeo); os avisos são ícones. Quando o vídeo termina, o Modo Teatro entra em pausa: as luzes acendem e o vídeo volta ao lugar; o próximo vídeo que tocar apaga de novo. Pausar o vídeo não muda nada: as luzes continuam apagadas. Ao apagar, o cursor some na hora (até o mouse se mexer); com as luzes apagadas, ele some depois de 0,5 s parado fora do vídeo (em cima do vídeo, quem esconde o cursor é o Controle de Vídeo), os controles do player somem junto, e o vídeo fica sem cantos arredondados. A escolha das luzes (;) fica lembrada em cada site. Em tela cheia, ; e ⇧; não agem e mostram um aviso. Funciona também nos players embutidos de outros sites (iframes).
+// @version      0.32
+// @description  Escurece a página em volta do vídeo que está tocando, como a extensão Turn Off the Lights, e põe o vídeo no meio da janela. ; (ponto e vírgula) apaga as luzes com o vídeo centralizado, com 90% do tamanho da tela cheia, e acende de novo (o vídeo sempre toca ao apagar; o som fica como o site deixou); com o vídeo centralizado, ⇧↑ e ⇧↓ aumentam e diminuem de 10% em 10%, de 10% a 100%, e ⇧← e ⇧→ giram o vídeo 90°; Esc também acende (com o vídeo no miniplayer, o Esc fica com o site, que fecha o miniplayer). Com o vídeo fora da tela ou no miniplayer, as luzes acendem até ele voltar. Três modos, que o ⇧; alterna (e ficam lembrados, os mesmos em todos os sites): comum (luzes apagadas com o vídeo no lugar), centralizado (vídeo no meio, fundo preto) e ambiente (no meio, com as cores do vídeo); os avisos são ícones. Quando o vídeo termina, o Modo Teatro entra em pausa: as luzes acendem e o vídeo volta ao lugar; o próximo vídeo que tocar apaga de novo. Pausar o vídeo não muda nada: as luzes continuam apagadas. Ao apagar, o cursor some na hora (até o mouse se mexer); com as luzes apagadas, ele some depois de 0,5 s parado fora do vídeo (em cima do vídeo, quem esconde o cursor é o Controle de Vídeo), os controles do player somem junto, e o vídeo fica sem cantos arredondados. A escolha das luzes (;) fica lembrada em cada site. Em tela cheia, ; e ⇧; não agem e mostram um aviso. Funciona também nos players embutidos de outros sites (iframes).
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        *://*/*
 // @run-at       document-start
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Modo Teatro, versão 0.31 (até a 0.1 se chamava Apagar as Luzes)
+ * Modo Teatro, versão 0.32 (até a 0.1 se chamava Apagar as Luzes)
  * Inspirado na extensão Turn Off the Lights (só a parte de apagar as luzes).
  *
  * Atalho:
@@ -43,9 +43,9 @@
  *        ◇ rotação, com o valor; erros com ! ou ? e a moldura vermelha).
  *        (Das versões 0.17 a 0.27, o ⇧; só trocava o fundo; até a v0.16,
  *        ligava e desligava o centro. Essas opções saíram na v0.31.)
- *   ⇧↓ ⇧↑ com o vídeo centralizado, aumentam e diminuem o tamanho de 10% em
- *        10% (de 10% a 100%; até a v0.18, no máximo 90%; desde a v0.29 o ⇧↓
- *        aumenta e o ⇧↑ diminui, antes era o contrário); o tamanho fica lembrado, o mesmo em todos os sites.
+ *   ⇧↑ ⇧↓ com o vídeo centralizado, aumentam e diminuem o tamanho de 10% em
+ *        10% (de 10% a 100%; até a v0.18, no máximo 90%; da v0.29 à v0.31 o
+ *        ⇧↓ aumentava e o ⇧↑ diminuía; voltou na v0.32); o tamanho fica lembrado, o mesmo em todos os sites.
  *        Desde a v0.18, ele é conferido de novo a cada vez que o vídeo vai
  *        para o meio e ao voltar para a aba: um tamanho trocado em outra aba
  *        ou em outro site vale também nas abas que já estavam abertas.
@@ -210,7 +210,7 @@
 
     /* ----- Atalhos ----- */
     sairComEsc: true,          // Esc também acende as luzes (fora da tela cheia e fora do miniplayer, em que o Esc fica com o site)
-    tamanhoComShift: true,     // com o vídeo centralizado, ⇧↓ aumenta e ⇧↑ diminui o tamanho, de 10% em 10% (de 10% a 100%, o tamanho inteiro da tela cheia; desde a v0.19, antes até 90%); o tamanho fica lembrado, o mesmo em todos os sites
+    tamanhoComShift: true,     // com o vídeo centralizado, ⇧↑ aumenta e ⇧↓ diminui o tamanho, de 10% em 10% (de 10% a 100%, o tamanho inteiro da tela cheia; desde a v0.19, antes até 90%); o tamanho fica lembrado, o mesmo em todos os sites
     girarComShift: true,       // com o vídeo centralizado, ⇧→ gira o vídeo 90° para a direita e ⇧← para a esquerda (vale até desfazer o centro ou acender)
     bloquearEmTelaCheia: true, // em tela cheia, ; e ⇧; não agem e mostram "Modo Teatro Indisponível em Tela Cheia" (a tecla segue para o site)
 
@@ -959,11 +959,11 @@
     }
   }
 
-  /* ⇧↓ aumenta e ⇧↑ diminui (0 = não é a tecla do tamanho); até a v0.28, era o contrário */
+  /* ⇧↑ aumenta e ⇧↓ diminui (0 = não é a tecla do tamanho); da v0.29 à v0.31, foi o contrário */
   function passoDoTamanho (event, semOutras) {
     if (!OPCOES.tamanhoComShift || !semOutras || !event.shiftKey) return 0;
-    if (event.key === 'ArrowDown') return 1;
-    if (event.key === 'ArrowUp') return -1;
+    if (event.key === 'ArrowUp') return 1;
+    if (event.key === 'ArrowDown') return -1;
     return 0;
   }
 

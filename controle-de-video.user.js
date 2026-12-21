@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Controle de Vídeo
 // @namespace    controle-de-video
-// @version      0.40
-// @description  Atalhos de teclado para velocidade, volume (↑ ↓, de 10 em 10%, lembrado em todos os sites), avanço e retrocesso (de 10 s ou de um quadro), posição, rotação em tela cheia (Z/X ou ⇧←/⇧→), progresso fixo na tela, Picture in Picture, tela cheia nativa, vídeo com 90% a 10% da tela cheia, de 10 em 10% (⇧↑ diminui e ⇧↓ aumenta; o tamanho escolhido fica salvo e vale na próxima tela cheia), espaço (reproduzir/pausar) e ← → (10 s) em todos os sites quando não atrapalham o site, avisos dentro do vídeo, cursor escondido depois de 0,5 s parado em cima de qualquer vídeo, ⇧M (lembrar ou não o mudo), ⇧R (repetir trecho), ⇧C (capturar quadro), ⇧+ e ⇧- (zoom em tela cheia, com arrasto) e mudo em vídeos HTML5. No modo normal, a velocidade escolhida fica salva (um valor só, para todos os sites) e vale para os próximos vídeos. Nos sites escolhidos, usa um modo alternativo com os atalhos com Shift (sem Picture in Picture), em que a velocidade muda de 0,25x em 0,25x e não fica salva (cada vídeo começa como o site quiser), e o mudo fica sempre salvo num valor só para todos os sites desse modo. Funciona também nos players embutidos de outros sites (iframes).
+// @version      0.41
+// @description  Atalhos de teclado para velocidade, volume (↑ ↓, de 10 em 10%, lembrado em todos os sites), avanço e retrocesso (de 10 s ou de um quadro), posição, rotação em tela cheia (Z/X ou ⇧←/⇧→), progresso fixo na tela, Picture in Picture, tela cheia nativa, vídeo com 90% a 10% da tela cheia, de 10 em 10% (⇧↓ diminui e ⇧↑ aumenta; o tamanho escolhido fica salvo e vale na próxima tela cheia), espaço (reproduzir/pausar) e ← → (10 s) em todos os sites quando não atrapalham o site, avisos dentro do vídeo, cursor escondido depois de 0,5 s parado em cima de qualquer vídeo, ⇧M (lembrar ou não o mudo), ⇧R (repetir trecho), ⇧C (capturar quadro), ⇧+ e ⇧- (zoom em tela cheia, com arrasto) e mudo em vídeos HTML5. No modo normal, a velocidade escolhida fica salva (um valor só, para todos os sites) e vale para os próximos vídeos. Nos sites escolhidos, usa um modo alternativo com os atalhos com Shift (sem Picture in Picture), em que a velocidade muda de 0,25x em 0,25x e não fica salva (cada vídeo começa como o site quiser), e o mudo fica sempre salvo num valor só para todos os sites desse modo. Funciona também nos players embutidos de outros sites (iframes).
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        *://*/*
 // @grant        GM_getValue
@@ -15,7 +15,7 @@
 // ==/UserScript==
 
 /*
- * Controle de Vídeo, versão 0.40
+ * Controle de Vídeo, versão 0.41
  * Reescrita enxuta, inspirada no h5player (https://github.com/xxxily/h5player).
  *
  * Modo normal (todos os sites, menos os da lista do modo alternativo):
@@ -78,18 +78,18 @@
  *          para baixo (180°), -90° e normal de novo, nos dois sentidos)
  *          (fora da tela cheia, Z, X, ⇧← e ⇧→ seguem para o site; ao sair
  *          da tela cheia, o vídeo volta ao normal)
- *   ⇧↑     Só em tela cheia: diminuir o vídeo um degrau de 10% (100% → 90% →
+ *   ⇧↓     Só em tela cheia: diminuir o vídeo um degrau de 10% (100% → 90% →
  *          80% … → 10% do tamanho da tela, como no Modo Teatro, desde a v0.39;
  *          antes, até 20%; antes da v0.32, de 20 em 20%),
- *          sempre no centro (desde a v0.37 é o ⇧↑ que diminui; antes, o ⇧↓)
- *   ⇧↓     Só em tela cheia: aumentar o vídeo um degrau de 10% (10% → 20% →
+ *          sempre no centro (da v0.37 à v0.40, as duas teclas estiveram trocadas)
+ *   ⇧↑     Só em tela cheia: aumentar o vídeo um degrau de 10% (10% → 20% →
  *          40% … → 100%)
  *          (fora da tela cheia, ⇧↓ e ⇧↑ seguem para o site; ao sair da tela
  *          cheia, o vídeo volta ao normal fora dela). Desde a v0.27, o tamanho
  *          escolhido fica salvo, um só para todos os sites e nos dois modos:
  *          na próxima vez que um vídeo entrar em tela cheia (por F, pelo
  *          botão do site ou por duplo clique), ele já abre nesse tamanho, com
- *          o aviso ("Tamanho: 80%"). ⇧↓ até 100% volta ao normal e salva
+ *          o aviso ("Tamanho: 80%"). ⇧↑ até 100% volta ao normal e salva
  *          100%. Chave "tamanho-tela-cheia".
  * No MEGA, A e D passam pelas velocidades do próprio player, e K também
  * funciona antes do primeiro play; as setas ← e → ficam com o MEGA
@@ -134,8 +134,8 @@
  *          no modo novo. Sem trava depois do G
  *   ⇧Z ou ⇧←  Só em tela cheia: girar o vídeo 90° para a esquerda
  *   ⇧X ou ⇧→  Só em tela cheia: girar o vídeo 90° para a direita
- *   ⇧↑     Só em tela cheia: diminuir o vídeo (100% → 90% → 80% … → 10%, de 10 em 10%), no centro
- *   ⇧↓     Só em tela cheia: aumentar o vídeo (10% → 20% → 30% … → 100%)
+ *   ⇧↓     Só em tela cheia: diminuir o vídeo (100% → 90% → 80% … → 10%, de 10 em 10%), no centro
+ *   ⇧↑     Só em tela cheia: aumentar o vídeo (10% → 20% → 30% … → 100%)
  *
  * Nos dois modos:
  *   ⌘⌃V    Ativar/desativar o script nesta página
@@ -275,7 +275,7 @@
     progressoDoVAoSegurarK: true, // enquanto K (o espaço no modo alternativo) fica segurado, o progresso do V (no modo escolhido com ⇧V: barra fina ou texto) aparece e some ao soltar; se o V ou o ⇧V já estiver ligado, nada muda
 
     /* ----- Avanço e retrocesso ----- */
-    telaCheiaReduzida: true, // só em tela cheia: ⇧↑ diminui o vídeo um degrau (100% → 90% → 80% … → 10% do tamanho da tela, de 10 em 10%, no centro, como o Modo Teatro; "Tamanho: 80%" etc.) e ⇧↓ aumenta um degrau (até "Tamanho: 100%"; desde a v0.37 as duas teclas trocaram de lugar); no último degrau, só repete o aviso; ao sair da tela cheia, volta ao normal sozinho. Fora da tela cheia, as teclas seguem para o site
+    telaCheiaReduzida: true, // só em tela cheia: ⇧↓ diminui o vídeo um degrau (100% → 90% → 80% … → 10% do tamanho da tela, de 10 em 10%, no centro, como o Modo Teatro; "Tamanho: 80%" etc.) e ⇧↑ aumenta um degrau (até "Tamanho: 100%"; da v0.37 à v0.40 as duas teclas estiveram trocadas); no último degrau, só repete o aviso; ao sair da tela cheia, volta ao normal sozinho. Fora da tela cheia, as teclas seguem para o site
     lembrarTamanho: true, // com telaCheiaReduzida: o tamanho escolhido com ⇧↑ e ⇧↓ fica salvo (um só, para todos os sites e nos dois modos) e o próximo vídeo que entrar em tela cheia já abre nele, com o aviso "Tamanho: 80%" (false = cada tela cheia começa em 100%, como até a v0.26)
     girarVideo: true, // só em tela cheia (fora dela, as teclas seguem para o site): Z e X (⇧Z e ⇧X no modo alternativo), ou ⇧← e ⇧→ nos dois modos, giram o vídeo atual 90° para a esquerda e para a direita, dando a volta inteira (desde a v0.29: -90°, 0°, 90° e 180°, de cabeça para baixo); aviso "Rotação: -90°", "Rotação: 0°", "Rotação: 90°" ou "Rotação: 180°"; a imagem girada preenche o player (ou a tela, em tela cheia) até as bordas, sem cortar; um vídeo novo começa normal
     quadroAQuadro: true, // ⇧J e ⇧L voltam e avançam um quadro (pausam o vídeo; segurar repete); para saber o tamanho do quadro, o script observa os primeiros quadros de cada vídeo novo (se não der, usa 30 quadros por segundo)
@@ -2896,8 +2896,8 @@
   /* ------------------------------------------------------------ tela cheia com 90% a 10% */
 
   /*
-   * ⇧↑ (só em tela cheia) diminui a imagem do vídeo um degrau de 10%: 90%, 80%…
-   * até 10% do tamanho da tela, sempre no centro; ⇧↓ aumenta um degrau, até o
+   * ⇧↓ (só em tela cheia) diminui a imagem do vídeo um degrau de 10%: 90%, 80%…
+   * até 10% do tamanho da tela, sempre no centro; ⇧↑ aumenta um degrau, até o
    * tamanho normal. É como dar dois passos para trás no
    * cinema: a tela é a mesma, mas a imagem inteira cabe no olhar. Na prática,
    * o script usa as propriedades scale e translate do CSS, que são separadas
@@ -3486,8 +3486,8 @@
   }
   if (OPCOES.telaCheiaReduzida) {
     /* Só em tela cheia; fora dela, a tecla segue para o site */
-    SHIFT_NORMAL.ArrowUp = { repeat: false, soEmTelaCheia: true, run: (m) => tamanhoNaTelaCheia(m, 1) }; /* desde a v0.37, ⇧↑ diminui e ⇧↓ aumenta (antes, o contrário) */
-    SHIFT_NORMAL.ArrowDown = { repeat: false, soEmTelaCheia: true, run: (m) => tamanhoNaTelaCheia(m, -1) };
+    SHIFT_NORMAL.ArrowUp = { repeat: false, soEmTelaCheia: true, run: (m) => tamanhoNaTelaCheia(m, -1) }; /* ⇧↑ aumenta e ⇧↓ diminui (da v0.37 à v0.40 foi o contrário; voltou na v0.41) */
+    SHIFT_NORMAL.ArrowDown = { repeat: false, soEmTelaCheia: true, run: (m) => tamanhoNaTelaCheia(m, 1) };
   }
   /* ⇧R repetir trecho, ⇧C capturar quadro, ⇧+ e ⇧- zoom em tela cheia (desde a v0.39), iguais nos dois modos */
   const EXTRAS = {};
