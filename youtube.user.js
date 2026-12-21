@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube
 // @namespace    youtube
-// @version      0.11
+// @version      0.12
 // @description  4 vídeos por fileira no Início, em Inscrições e nos canais, sem espaços vazios e só com fileiras completas; miniaturas dos vídeos baixadas um pouco antes de aparecerem na tela; vídeos de música e Mixes só no filtro Música, não em Tudo; prateleira de Shorts sem título e com o mesmo espaço entre fileiras dos vídeos comuns; sem os botões de teclado, microfone, Criar e notificações; nos Shorts, os botões do topo do player só aparecem com o vídeo pausado; Esc fecha o miniplayer. Opções fixas no código.
 // @author       vinivondegurechaff e Claude (Anthropic)
 // @match        https://www.youtube.com/*
@@ -51,8 +51,6 @@
   const VIDEOS_POR_LINHA = 4;
   const LARGURA_MINIMA_GRADE = 1000; // janelas mais estreitas (px) mantêm o número de vídeos por linha do YouTube
   const MARGEM_MINIATURAS = 1.5;
-  const MAX_MINIATURAS_JUNTAS = 3;     // quantas miniaturas adiantadas podem estar sendo baixadas ao mesmo tempo (as outras esperam na fila)
-  const PAUSA_AO_NAVEGAR_MS = 2500;    // depois de um clique num vídeo, por quanto tempo as miniaturas adiantadas ficam paradas, para a rede ficar livre para a página do vídeo
 
   // Marcas que o YouTube põe dentro de um vídeo do Início. Usadas no CSS e
   // na contagem das fileiras completas, para as duas partes concordarem.
@@ -64,7 +62,7 @@
     OPCOES.esconderMixesEmTudo && MARCA_MIX,
   ].filter(Boolean).join(', ');     // quantas telas abaixo da janela as miniaturas começam a ser baixadas
 
-  const VERSAO = '0.11';
+  const VERSAO = '0.12';
   const log = (...a) => OPCOES.diagnostico && console.log('[YouTube]', ...a);
 
   // Em document-start o <html> pode ainda não existir: espera por ele
@@ -297,9 +295,6 @@
     //  já a tem guardada e a mostra na hora.
     //  O endereço sai dos dados que o próprio YouTube guarda em cada bloco
     //  da página; se ele não for encontrado, a miniatura fica como sempre.
-    //  Desde a v0.10, no máximo MAX_MINIATURAS_JUNTAS baixam juntas e tudo
-    //  para por um instante quando você clica num vídeo (PAUSA_AO_NAVEGAR_MS),
-    //  para a rede não ficar ocupada quando a página do vídeo é pedida.
     //  Custo: um vigia de visibilidade (IntersectionObserver), sem medir a
     //  página e sem varrê-la de tempos em tempos.
     // ===================================================================
@@ -308,8 +303,6 @@
       const MOLDURAS = '.ytThumbnailViewModelImage, ytd-thumbnail, yt-thumbnail-view-model';
       const pedidas = new Set();          // endereços já adiantados
       const baixando = new Set();         // imagens em download (guardadas até terminar)
-      const fila = [];                    // endereços esperando a vez (no máximo MAX_MINIATURAS_JUNTAS baixam juntos)
-      let paradoAte = 0, retomar = 0;     // pausa ao navegar: nada novo é pedido até esse instante
       const vigiadas = new WeakSet();
       const indices = new WeakMap();      // dados de um bloco → (vídeo → tamanhos da miniatura)
       let novos = [], quadroPedido = false;
@@ -374,44 +367,14 @@
         if (pedidas.has(url)) return;
         if (pedidas.size > 3000) pedidas.clear();
         pedidas.add(url);
-        fila.push(url);
-        if (fila.length > 24) fila.shift();    // fila velha: a miniatura já saiu de perto da tela
-        andarFila();
+        const imagem = new Image();
+        try { imagem.fetchPriority = 'low'; } catch (e) { /* navegador sem prioridade */ }
+        imagem.decoding = 'async';
+        imagem.onload = imagem.onerror = () => baixando.delete(imagem);
+        baixando.add(imagem);
+        imagem.src = url;
+        log('miniatura adiantada:', url.slice(0, 60));
       }
-
-      // Baixa da fila só algumas por vez e nunca durante a pausa ao navegar
-      function andarFila() {
-        while (fila.length && baixando.size < MAX_MINIATURAS_JUNTAS && performance.now() >= paradoAte) {
-          const url = fila.shift();
-          const imagem = new Image();
-          try { imagem.fetchPriority = 'low'; } catch (e) { /* navegador sem prioridade */ }
-          imagem.decoding = 'async';
-          const soltar = () => { clearTimeout(limite); if (baixando.delete(imagem)) andarFila(); };
-          const limite = setTimeout(soltar, 8000);   // pedido que não termina não segura a vez das outras
-          imagem.onload = imagem.onerror = soltar;
-          baixando.add(imagem);
-          imagem.src = url;
-          log('miniatura adiantada:', url.slice(0, 60));
-        }
-      }
-
-      // Clique num vídeo ou troca de página: larga a fila, cancela o que ainda está baixando
-      // e espera a página nova se acomodar antes de adiantar mais miniaturas
-      function pausarAoNavegar() {
-        paradoAte = performance.now() + PAUSA_AO_NAVEGAR_MS;
-        fila.length = 0;
-        for (const imagem of baixando) { imagem.onload = imagem.onerror = null; imagem.src = ''; }
-        baixando.clear();
-        clearTimeout(retomar);
-        retomar = setTimeout(andarFila, PAUSA_AO_NAVEGAR_MS + 50);
-        log('pausa das miniaturas adiantadas (navegando)');
-      }
-
-      window.addEventListener('pointerdown', e => {
-        if (e.button !== 0 || !e.target || !e.target.closest) return;
-        if (e.target.closest('a[href^="/watch"], a[href^="/shorts/"], a[href^="/playlist"]')) pausarAoNavegar();
-      }, true);
-      window.addEventListener('yt-navigate-start', pausarAoNavegar);
 
       const vigia = new IntersectionObserver(entradas => {
         for (const e of entradas) {
